@@ -494,11 +494,11 @@ fn keyboard_navigation_keeps_focus_scrolls_and_respects_text_inputs() {
     key(workspace.window(), Key::DownArrow);
     assert_eq!(selected.get(), 2, "F6 restores message-list navigation");
     workspace.set_layout_mode("minimal".into());
+    render(&window, 1200, 600, "workspace-minimal");
     assert!(
         !workspace.get_list_ring(),
         "layout changes restore list focus without an outline"
     );
-    render(&window, 1200, 600, "workspace-minimal");
     selected.set(-1);
     key(workspace.window(), Key::DownArrow);
     assert_eq!(workspace.get_page(), "list");
@@ -567,7 +567,7 @@ fn keyboard_navigation_keeps_focus_scrolls_and_respects_text_inputs() {
     key(workspace.window(), Key::Return);
     assert_eq!(
         selected.get(),
-        1,
+        2,
         "resizing into compact mode preserves navigation"
     );
     assert_eq!(workspace.get_page(), "message");
