@@ -64,21 +64,16 @@ pub(super) fn target(
         "last" => last,
         _ => current.unwrap_or(0),
     };
-    let mut headers = 0;
     let mut messages = 0;
     for entry_index in 0..entries.row_count() {
         let Some(entry) = entries.row_data(entry_index) else {
             continue;
         };
-        if entry.is_header {
-            headers += 1;
-        } else {
+        if !entry.is_header {
             if messages == index {
                 return MailNavigationTarget {
                     id: entry.email.id,
                     entry_index: entry_index as i32,
-                    preceding_headers: headers,
-                    preceding_messages: messages as i32,
                     checked: entry.email.checked,
                 };
             }
@@ -130,8 +125,6 @@ mod tests {
         let next = target(model.clone(), -1, "next".into(), 1);
         assert_eq!(next.id, 3);
         assert_eq!(next.entry_index, 3);
-        assert_eq!(next.preceding_headers, 2);
-        assert_eq!(next.preceding_messages, 1);
         assert!(next.checked);
         assert_eq!(target(model.clone(), 3, "previous".into(), i32::MAX).id, 2);
         assert_eq!(target(model.clone(), 3, "first".into(), 0).id, 2);
