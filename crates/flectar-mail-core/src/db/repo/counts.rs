@@ -599,7 +599,7 @@ fn tab_unread(counts: &MailboxBadgeCounts, tab: &str) -> i64 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use rusqlite::params;
 
@@ -975,7 +975,7 @@ mod tests {
     /// An IMAP and a Gmail account with every case the badges mirror: Gmail
     /// label links, two Trash folders, nested folders, snoozes, every route,
     /// drafts, sent mail, stars and manual labels.
-    fn varied_mailbox() -> Connection {
+    pub(in crate::db::repo) fn varied_mailbox() -> Connection {
         let conn = crate::db::testutil::conn();
         conn.execute_batch(&format!(
             "INSERT INTO accounts (id, email, provider, auth_kind, username, incoming_host,
