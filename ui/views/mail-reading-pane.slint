@@ -797,7 +797,7 @@ export component MailReadingPane inherits FocusScope {
     enabled: false;
     in property <bool> compact: false;
     in property <bool> full-width: false;
-    // Whether this pane is on screen. Mail view keeps one pane per layout.
+    // Whether this pane is on screen, not behind the list of a single pane.
     in property <bool> shown: true;
     private property <bool> attachment-menu-mode: root.height < 500px;
     in property <bool> show-avatars: true;
@@ -1139,9 +1139,12 @@ export component MailReadingPane inherits FocusScope {
     callback select-email-text();
     callback load-remote-images-for-message();
 
+    // The message whose text view is to take the focus, or 0. A text view
+    // exists only while it shows, so it takes the focus once it's there.
+    private property <int> text-focus-message: 0;
+
     public function focus-content() {
-        if root.source_mode { source-editor.focus(); }
-        else if root.text_mode { plain-text-editor.focus(); }
+        if root.source_mode || root.text_mode { root.text-focus-message = EmailReader.message-id; }
         else if EmailReader.reader-mode { reader-focus.focus(); }
         else { email-focus.focus(); }
     }
@@ -1458,8 +1461,7 @@ export component MailReadingPane inherits FocusScope {
     }
     // Tells the app which part of the message is in view, for it to paint.
     // That includes the heading's room, which shows once the heading hides.
-    // Only the pane on screen tells it, as the other one, at its own width,
-    // can end elsewhere.
+    // A pane behind the list tells it nothing.
     function report-email-scroll() {
         if root.shown {
             root.email-scroll(-(root.accordion-scroll-y + root.message-body-y + root.heading-height) / 1px,
@@ -2785,64 +2787,72 @@ export component MailReadingPane inherits FocusScope {
                                                     background: root.accent; accessible-role: none;
                                                 }
 
-                                                plain-text-editor := TextEdit {
-                                                    visible: root.text_mode;
-                                                    x: 16px;
-                                                    y: 54px;
-                                                    width: parent.width - 32px;
-                                                    height: parent.height - 70px;
-                                                    // A hidden editor still lays out all of its
-                                                    // text, so it gets the message only when shown.
-                                                    text: !root.text_mode ? ""
-                                                        : EmailReader.authored-text != "" ? EmailReader.authored-text : root.selected_plain_text;
-                                                    read-only: true;
-                                                    flat: true;
-                                                    text-color: MessageColors.foreground;
-                                                    font-size: TypeScale.body-large;
+                                                if root.text_mode : Rectangle {
+                                                    property <bool> focus-asked: root.text-focus-message == EmailReader.message-id;
+                                                    function take-focus() {
+                                                        if self.focus-asked { root.text-focus-message = 0; plain-text-editor.focus(); }
+                                                    }
+                                                    init => { self.take-focus(); }
+                                                    changed focus-asked => { self.take-focus(); }
+
+                                                    plain-text-editor := TextEdit {
+                                                        x: 16px;
+                                                        y: 54px;
+                                                        width: parent.width - 32px;
+                                                        height: parent.height - 70px;
+                                                        text: EmailReader.authored-text != "" ? EmailReader.authored-text : root.selected_plain_text;
+                                                        read-only: true;
+                                                        flat: true;
+                                                        text-color: MessageColors.foreground;
+                                                        font-size: TypeScale.body-large;
+                                                    }
+                                                    Button {
+                                                        x: 16px;
+                                                        y: 16px;
+                                                        width: parent.width - 32px;
+                                                        height: LayoutMetrics.medium-control-height;
+                                                        text: @tr("Show rendered email");
+                                                        clicked => { root.text_mode = false; }
+                                                    }
                                                 }
 
-                                                if root.text_mode : Button {
-                                                    x: 16px;
-                                                    y: 16px;
-                                                    width: parent.width - 32px;
-                                                    height: LayoutMetrics.medium-control-height;
-                                                    text: @tr("Show rendered email");
-                                                    clicked => { root.text_mode = false; }
-                                                }
+                                                if root.source_mode : Rectangle {
+                                                    property <bool> focus-asked: root.text-focus-message == EmailReader.message-id;
+                                                    function take-focus() {
+                                                        if self.focus-asked { root.text-focus-message = 0; source-editor.focus(); }
+                                                    }
+                                                    init => { self.take-focus(); }
+                                                    changed focus-asked => { self.take-focus(); }
 
-                                                source-editor := TextEdit {
-                                                    visible: root.source_mode;
-                                                    x: 16px;
-                                                    y: html-source-bar.y + html-source-bar.height + 14px;
-                                                    width: parent.width - 32px;
-                                                    height: parent.height - self.y - 16px;
-                                                    text: root.source_mode ? root.selected_source : "";
-                                                    read-only: true;
-                                                    flat: true;
-                                                    font-size: TypeScale.secondary;
-                                                }
-
-                                                // Shown and hidden rather than built when needed, so
-                                                // the source editor can start below it.
-                                                html-source-bar := SourceBar {
-                                                    visible: root.source_mode;
-                                                    x: 16px;
-                                                    y: 14px;
-                                                    width: parent.width - 32px;
-                                                    compact: root.compact;
-                                                    text: @tr("Copy this HTML into your GitHub rendering issue.");
-                                                    text-color: root.secondary-text;
-                                                    buttons: [
-                                                        { id: "copy", title: @tr("Copy") },
-                                                        { id: "show-email", title: @tr("Show email") },
-                                                    ];
-                                                    activated(id) => {
-                                                        if id == "copy" {
-                                                            source-editor.select-all();
-                                                            source-editor.copy();
-                                                            root.copy_email_status("Copied HTML source");
-                                                        } else if id == "show-email" {
-                                                            root.source_mode = false;
+                                                    source-editor := TextEdit {
+                                                        x: 16px;
+                                                        y: html-source-bar.y + html-source-bar.height + 14px;
+                                                        width: parent.width - 32px;
+                                                        height: parent.height - self.y - 16px;
+                                                        text: root.selected_source;
+                                                        read-only: true;
+                                                        flat: true;
+                                                        font-size: TypeScale.secondary;
+                                                    }
+                                                    html-source-bar := SourceBar {
+                                                        x: 16px;
+                                                        y: 14px;
+                                                        width: parent.width - 32px;
+                                                        compact: root.compact;
+                                                        text: @tr("Copy this HTML into your GitHub rendering issue.");
+                                                        text-color: root.secondary-text;
+                                                        buttons: [
+                                                            { id: "copy", title: @tr("Copy") },
+                                                            { id: "show-email", title: @tr("Show email") },
+                                                        ];
+                                                        activated(id) => {
+                                                            if id == "copy" {
+                                                                source-editor.select-all();
+                                                                source-editor.copy();
+                                                                root.copy_email_status("Copied HTML source");
+                                                            } else if id == "show-email" {
+                                                                root.source_mode = false;
+                                                            }
                                                         }
                                                     }
                                                 }
