@@ -291,7 +291,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::mpsc::error::TryRecvError;
-use ui_dispatch::{UiSender, UiWake, bounded_ui_channel};
+use ui_dispatch::{UiSender, UiWake, bounded_ui_channel, recv_within};
 use ui_message::{AppWindowMessages, UiMessage, translated};
 use window_controller::{
     create_and_register_window_lifecycle, register_window_preference_callbacks,
@@ -2690,6 +2690,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
     app.set_emails(Rc::clone(&initial_state.email_rows).into());
     app.set_mail_list_entries(Rc::clone(&initial_state.mail_list_entries).into());
+    // The reader is empty until the first message shows.
+    app.set_has_selected(false);
     app.global::<ReaderUi>()
         .set_thread_messages(Rc::clone(&initial_state.conversation_rows).into());
     app.set_sidebar_rows(Rc::clone(&initial_state.sidebar_rows).into());
@@ -9144,9 +9146,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             state.clear_checks();
             state.preview_closed = false;
         }
-        if let Err(error) =
-            refresh_from_source(&app, &state_for_search, &runtime_for_search, false, &[])
-        {
+        if let Err(error) = mail_view_model::search(&app, &state_for_search, &runtime_for_search) {
             app.set_render_status(UiMessage::detail("Mail refresh failed: {}", error));
         }
     });
