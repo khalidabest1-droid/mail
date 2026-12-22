@@ -50,6 +50,15 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 Task { @MainActor in
     await pause(400)
+    // How wide a button's words are in each weight, to tell the one AppKit draws.
+    for word in ["Default", "Plain", "Delete"] {
+        for (name, weight) in [("regular", NSFont.Weight.regular), ("medium", .medium), ("semibold", .semibold)] {
+            let font = NSFont.systemFont(ofSize: 13, weight: weight)
+            print("width \(word) \(name) \((word as NSString).size(withAttributes: [.font: font]).width)")
+        }
+        let b = button(word, "", false)
+        print("font of \(word) \(b.font.map { "\($0.fontName) \($0.pointSize)" } ?? "none") cell \(b.cell!.titleRect(forBounds: b.bounds)) needs \(b.attributedTitle.size())")
+    }
     for dark in [false, true] {
         NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let mode = dark ? "dark" : "light"
