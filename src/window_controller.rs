@@ -187,6 +187,20 @@ pub(super) fn quit(app: &AppWindow) {
     let _ = slint::quit_event_loop();
 }
 
+/// Before macOS ends the app: show an event with unsaved changes, and ask
+/// whether to discard them. Returns whether there is one.
+#[cfg(target_os = "macos")]
+pub(super) fn ask_about_unsaved_event(app: &AppWindow) -> bool {
+    let form = app.global::<CalendarEditorForm>();
+    let unsaved = app.get_calendar_editor_open() && !form.invoke_unchanged();
+    if unsaved {
+        activate(app, None);
+        app.set_active_view("calendar".into());
+        form.set_confirm_discard(true);
+    }
+    unsaved
+}
+
 /// Tell the desktop, in the current language, what the Flatpak does while
 /// its window is closed: GNOME lists it under Background Apps with this line.
 #[cfg(feature = "flatpak")]
@@ -237,7 +251,7 @@ pub(super) fn window_closed() {
 
 pub(super) fn show_from_tray(app: &AppWindow) {
     LIFECYCLE.with(|lifecycle| lifecycle.quit_after_composers.set(false));
-    crate::window_chrome::before_show();
+    crate::window_chrome::before_show(app);
     // A window closed to the background was destroyed. The event loop
     // creates it again, and in GPU mode its device, as at the first start.
     #[cfg(desktop)]
