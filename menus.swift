@@ -191,6 +191,38 @@ Task { @MainActor in
             await open("cancelled", menu, meanwhile: { DispatchQueue.main.async { say("  cancel"); menu.cancelTracking() } }) { anchored(menu, button, pullsDown: true) }
         }
     }
+    // AppKit's own buttons with the same menus, to see where it has them, and where a cell thinks its title is.
+    app.appearance = NSAppearance(named: .aqua); await pause(300)
+    page.boxes = []; page.needsDisplay = true
+    for (name, chosen) in [("first", 0), ("third", 2)] {
+        let pop = NSPopUpButton(frame: field, pullsDown: false)
+        pop.menu = values(3, -1); pop.autoenablesItems = false; pop.selectItem(at: chosen); pop.sizeToFit(); pop.setFrameSize(NSSize(width: 180, height: pop.frame.height))
+        page.addSubview(pop); await pause(200)
+        say("real \(name): frame \(pop.frame) alignment \(pop.alignmentRect(forFrame: pop.frame)) title \(pop.cell!.titleRect(forBounds: pop.bounds)) minimum \(pop.menu!.minimumWidth)")
+        capture("real-\(name)-closed", CGRect(x: window.frame.minX, y: high - window.frame.maxY, width: 900, height: window.frame.height))
+        await open("real-\(name)", pop.menu!) { pop.performClick(nil) }
+        pop.removeFromSuperview()
+    }
+    let pull = NSPopUpButton(frame: button, pullsDown: true)
+    let own = full(); own.insertItem(item("Button"), at: 0); pull.menu = own; pull.autoenablesItems = false; pull.sizeToFit()
+    page.addSubview(pull); await pause(200)
+    say("real pull-down: frame \(pull.frame) alignment \(pull.alignmentRect(forFrame: pull.frame))")
+    await open("real-pull", own) { pull.performClick(nil) }
+    pull.removeFromSuperview()
+    page.boxes = [(button, "Button"), (field, "Comfortable"), (end, ""), (low, "Low"), (round, "")]; page.needsDisplay = true
+    for (name, style, bordered) in [("push", NSButton.BezelStyle.push, true), ("smallSquare", .smallSquare, true), ("toolbar", .toolbar, true), ("bare", .push, false)] {
+        let cell = NSPopUpButtonCell(textCell: "", pullsDown: false); cell.bezelStyle = style; cell.isBordered = bordered; cell.menu = values(3, 0); cell.selectItem(at: 0); cell.font = .menuFont(ofSize: 13)
+        say("cell \(name): title \(cell.titleRect(forBounds: NSRect(x: 0, y: 0, width: 180, height: 24)))")
+        let menu = values(3, 0)
+        await open("cell-\(name)", menu) {
+            let c = NSPopUpButtonCell(textCell: "", pullsDown: false); c.bezelStyle = style; c.isBordered = bordered; c.altersStateOfSelectedItem = false; c.autoenablesItems = false; c.menu = menu; c.selectItem(at: 0); c.font = .menuFont(ofSize: 13)
+            let view = NSView(frame: field); page.addSubview(view); c.attachPopUp(withFrame: view.bounds, in: view); c.performClick(withFrame: view.bounds, in: view); view.removeFromSuperview()
+        }
+    }
+    let up = full()
+    let middle = NSRect(x: 500, y: 400, width: 120, height: 28)
+    await open("above-with-room", up) { anchored(up, middle, pullsDown: true, edge: .maxY) }
+
     // Real presses: what the view hears of a right click whose menu opens a turn later.
     app.appearance = NSAppearance(named: .aqua)
     let frame = window.frame
