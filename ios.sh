@@ -15,11 +15,15 @@ device=$(xcrun simctl create probe "$type" "$runtime") || exit 1
 time xcrun simctl bootstatus "$device" -b | tail -1
 xcrun simctl install "$device" "$app" || exit 1
 xcrun simctl launch --console "$device" test.window.ios > out/ios.txt 2>&1 & pid=$!
-seen=0
-for _ in $(seq 300); do
-  while read -r name; do
-    [ -n "$name" ] && [ ! -e "out/$name.png" ] && xcrun simctl io "$device" screenshot "out/$name.png" >/dev/null 2>&1
-  done < <(grep -a '^SHOT' out/ios.txt | cut -d' ' -f2 | tr -d '\r')
+data=$(xcrun simctl get_app_container "$device" test.window.ios data)/Documents
+for _ in $(seq 1200); do
+  for file in "$data"/shot-*; do
+    name=${file##*/shot-}
+    if [ ! -e "$file" ] || [ -e "$data/done-$name" ]; then continue; fi
+    sleep 0.6
+    xcrun simctl io "$device" screenshot "out/$name.png" >/dev/null 2>&1
+    touch "$data/done-$name"
+  done
   grep -aq '^DONE' out/ios.txt && break
   kill -0 $pid 2>/dev/null || break
   sleep 0.2

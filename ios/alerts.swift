@@ -11,7 +11,17 @@ func say(_ s: String) { print(s); fflush(stdout) }
     else { say("  \(String(repeating: " ", count: depth))\(type(of: v)) \(place)") }
     if depth < 14 { for s in v.subviews where !s.isHidden { walk(s, depth + 1) } }
 }
-@MainActor func shot(_ name: String) async { say("SHOT \(name)"); await pause(1600) }
+let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+// The script takes the picture once "shot-NAME" is there and answers with "done-NAME".
+@MainActor func shot(_ name: String) async {
+    say("SHOT \(name)")
+    try? Data().write(to: documents.appendingPathComponent("shot-\(name)"))
+    for _ in 0..<500 {
+        if FileManager.default.fileExists(atPath: documents.appendingPathComponent("done-\(name)").path) { return }
+        await pause(100)
+    }
+    say("no picture of \(name)")
+}
 
 // UIKit's controls at their own sizes, one under the other.
 @MainActor func controls(_ root: UIViewController, _ mode: String) async {
@@ -84,6 +94,7 @@ func say(_ s: String) { print(s); fflush(stdout) }
     func alert(_ name: String, _ title: String, _ info: String, _ style: UIAlertController.Style, _ actions: [(String, UIAlertAction.Style)]) async {
         let a = UIAlertController(title: title, message: info, preferredStyle: style)
         for (t, s) in actions { a.addAction(UIAlertAction(title: t, style: s)) }
+        if name.hasPrefix("preferred") { a.preferredAction = a.actions.last }
         root.present(a, animated: false); await pause(1200)
         say("== \(mode) \(name)")
         if !dark { walk(a.view) }
@@ -92,6 +103,7 @@ func say(_ s: String) { print(s); fflush(stdout) }
     }
     await alert("two", "Move 3 conversations to trash?", "They are deleted for good after 30 days.", .alert, [("Cancel", .cancel), ("Move to trash", .destructive)])
     await alert("plain", "Mark everything as read?", "All 128 unread messages in Inbox are marked as read.", .alert, [("Cancel", .cancel), ("Mark as read", .default)])
+    await alert("preferred", "Mark everything as read?", "All 128 unread messages in Inbox are marked as read.", .alert, [("Cancel", .cancel), ("Mark as read", .default)])
     await alert("three", "Delete a repeating event?", "“Stand-up” repeats every weekday.", .alert, [("Delete every event", .destructive), ("Delete only this one", .destructive), ("Cancel", .cancel)])
     await alert("long", "About sending later", String(repeating: "The message waits in Outbox until its time. ", count: 8), .alert, [("OK", .default)])
     await controls(root, mode)
