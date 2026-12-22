@@ -16,9 +16,4 @@ probe() {
   for _ in $(seq "$limit"); do kill -0 $pid 2>/dev/null || break; sleep 1; done
   kill $pid 2>/dev/null; cat "out/$name.txt"
 }
-probe bars 60
-probe off 60
-probe edge 60
-case "$(sw_vers -productVersion)" in
-  27*) probe tips 170; bash zoom.sh ;;
-esac
+probe menus 150
