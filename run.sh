@@ -17,6 +17,7 @@ probe() {
   kill $pid 2>/dev/null; cat "out/$name.txt"
 }
 probe bars 60
+probe off 60
 case "$(sw_vers -productVersion)" in
   27*) probe tips 170; bash zoom.sh ;;
 esac
