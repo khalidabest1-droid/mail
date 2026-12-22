@@ -13,6 +13,67 @@ func say(_ s: String) { print(s); fflush(stdout) }
 }
 @MainActor func shot(_ name: String) async { say("SHOT \(name)"); await pause(1600) }
 
+// UIKit's controls at their own sizes, one under the other.
+@MainActor func controls(_ root: UIViewController, _ mode: String) async {
+    let page = UIView(frame: root.view.bounds); page.backgroundColor = .systemBackground
+    root.view.addSubview(page)
+    var x: CGFloat = 16, y: CGFloat = 64, row: CGFloat = 0
+    func put(_ name: String, _ v: UIView, _ width: CGFloat? = nil) {
+        v.sizeToFit()
+        let own = v.intrinsicContentSize
+        let size = CGSize(width: width ?? max(own.width, v.bounds.width), height: max(own.height, v.bounds.height))
+        if x + size.width > page.bounds.width - 10 { x = 16; y += row + 10; row = 0 }
+        v.frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+        page.addSubview(v); v.layoutIfNeeded()
+        say("control \(mode) \(name): own \(own.width)x\(own.height) placed \(v.frame)")
+        x += size.width + 10; row = max(row, size.height)
+    }
+    func line() { x = 16; y += row + 10; row = 0 }
+    let on = UISwitch(); on.isOn = true; put("switch on", on)
+    let off = UISwitch(); put("switch off", off)
+    let dim = UISwitch(); dim.isOn = true; dim.isEnabled = false; put("switch on, disabled", dim)
+    let dimOff = UISwitch(); dimOff.isEnabled = false; put("switch off, disabled", dimOff); line()
+    let sizes: [(String, UIButton.Configuration.Size)] = [("mini", .mini), ("small", .small), ("medium", .medium), ("large", .large)]
+    let kinds: [(String, UIButton.Configuration)] = [("filled", .filled()), ("gray", .gray()), ("plain", .plain())]
+    for (kind, base) in kinds {
+        for (size, value) in sizes {
+            var c = base; c.buttonSize = value; c.title = size
+            put("button \(kind) \(size)", UIButton(configuration: c))
+        }
+        line()
+    }
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *) {
+        for (kind, base) in [("glass", UIButton.Configuration.glass()), ("prominentGlass", .prominentGlass())] {
+            for (size, value) in sizes {
+                var c = base; c.buttonSize = value; c.title = size
+                put("button \(kind) \(size)", UIButton(configuration: c))
+            }
+            line()
+        }
+    }
+    #endif
+    for (size, value) in sizes {
+        var c = UIButton.Configuration.plain(); c.buttonSize = value; c.image = UIImage(systemName: "pencil")
+        put("icon button plain \(size)", UIButton(configuration: c))
+    }
+    line()
+    let field = UITextField(); field.borderStyle = .roundedRect; field.placeholder = "name@example.com"; put("text field", field, 200)
+    let segments = UISegmentedControl(items: ["Month", "Agenda"]); segments.selectedSegmentIndex = 0; put("segments", segments); line()
+    var popUp = UIButton.Configuration.gray(); popUp.title = "x"
+    let pop = UIButton(configuration: popUp); pop.showsMenuAsPrimaryAction = true; pop.changesSelectionAsPrimaryAction = true
+    pop.menu = UIMenu(children: [UIAction(title: "Follow app theme", state: .on) { _ in }, UIAction(title: "Light") { _ in }]); put("pop-up button gray", pop)
+    let plainPop = UIButton(configuration: .plain()); plainPop.showsMenuAsPrimaryAction = true; plainPop.changesSelectionAsPrimaryAction = true
+    plainPop.menu = UIMenu(children: [UIAction(title: "Follow app theme", state: .on) { _ in }, UIAction(title: "Light") { _ in }]); put("pop-up button plain", plainPop); line()
+    put("stepper", UIStepper())
+    let date = UIDatePicker(); date.preferredDatePickerStyle = .compact; put("compact date", date); line()
+    let search = UISearchBar(); search.placeholder = "Search"; put("search bar", search, page.bounds.width - 32); line()
+    await pause(700)
+    if mode == "light" { walk(page) }
+    await shot("ios-\(mode)-controls")
+    page.removeFromSuperview()
+}
+
 @MainActor func play(_ dark: Bool) async {
     let scene = UIApplication.shared.connectedScenes.first as! UIWindowScene
     let window = scene.windows.first!
@@ -32,6 +93,8 @@ func say(_ s: String) { print(s); fflush(stdout) }
     await alert("two", "Move 3 conversations to trash?", "They are deleted for good after 30 days.", .alert, [("Cancel", .cancel), ("Move to trash", .destructive)])
     await alert("plain", "Mark everything as read?", "All 128 unread messages in Inbox are marked as read.", .alert, [("Cancel", .cancel), ("Mark as read", .default)])
     await alert("three", "Delete a repeating event?", "“Stand-up” repeats every weekday.", .alert, [("Delete every event", .destructive), ("Delete only this one", .destructive), ("Cancel", .cancel)])
+    await alert("long", "About sending later", String(repeating: "The message waits in Outbox until its time. ", count: 8), .alert, [("OK", .default)])
+    await controls(root, mode)
     let b = UIButton(type: .system); b.setTitle("Menu", for: .normal); b.frame = CGRect(x: 30, y: 200, width: 100, height: 44)
     b.menu = UIMenu(children: [
         UIMenu(options: .displayInline, children: [UIAction(title: "Reply", image: UIImage(systemName: "arrowshape.turn.up.left")) { _ in }, UIAction(title: "Forward", image: UIImage(systemName: "arrowshape.turn.up.right")) { _ in }]),
