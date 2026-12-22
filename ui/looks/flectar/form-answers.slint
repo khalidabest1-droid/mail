@@ -1,0 +1,68 @@
+import { Button } from "../../components/button.slint";
+import { LayoutMetrics } from "../../design-system.slint";
+
+// The buttons a form ends with in the default look (docs/design-system.md,
+// Looks): Cancel and then the one that confirms, at the end of their row.
+export component FormAnswers inherits HorizontalLayout {
+    // The one that confirms, and the one that leaves the form as it was. A form
+    // with only one of them gives no label for the other.
+    in property <string> confirm-label;
+    in property <string> cancel-label;
+    in property <bool> can-confirm: true;
+    in property <bool> can-cancel: true;
+    // The form has other buttons, put in as children. They start the row, or
+    // stand right before these.
+    in property <bool> has-others;
+    in property <bool> others-beside;
+    // Each is as wide as its label, and this wide at least. They can also grow
+    // with the row, by as much as the room before them does, or fill it, and be
+    // `even` whatever their labels are.
+    in property <length> cancel-room: 64px;
+    in property <length> confirm-room: 64px;
+    in property <bool> grows;
+    in property <bool> fills;
+    in property <bool> even;
+    in property <length> button-height: LayoutMetrics.medium-control-height;
+    // The room the form leaves above them, what they add to it, and the room
+    // left below them.
+    in property <length> above;
+    in property <length> lead;
+    in property <length> below;
+    // How tall they are, for the other buttons in their row.
+    out property <length> row-height: root.button-height;
+    // A pointer pressed the one that confirms, not the keyboard.
+    out property <bool> by-pointer;
+    callback confirmed();
+    callback cancelled();
+
+    padding-top: root.lead;
+    spacing: 8px;
+
+    if root.others-beside : Rectangle { horizontal-stretch: 1; }
+    @children
+    if !root.others-beside && !root.fills : Rectangle { horizontal-stretch: 1; }
+    if root.cancel-label != "" : Button {
+        horizontal-stretch: root.grows || root.fills ? 1 : 0;
+        min-width: root.even ? 64px : max(root.cancel-room, self.content-width);
+        preferred-width: root.grows || root.fills ? 0px : self.content-width;
+        height: root.button-height;
+        label-overflow: root.even ? TextOverflow.elide : TextOverflow.clip;
+        text: root.cancel-label;
+        enabled: root.can-cancel;
+        clicked => { root.cancelled(); }
+    }
+    if root.confirm-label != "" : Button {
+        horizontal-stretch: root.grows || root.fills ? 1 : 0;
+        min-width: root.even ? 64px : max(root.confirm-room, self.content-width);
+        preferred-width: root.grows || root.fills ? 0px : self.content-width;
+        height: root.button-height;
+        label-overflow: root.even ? TextOverflow.elide : TextOverflow.clip;
+        text: root.confirm-label;
+        primary: true;
+        enabled: root.can-confirm;
+        clicked => {
+            root.by-pointer = !self.focus-visible;
+            root.confirmed();
+        }
+    }
+}

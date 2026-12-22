@@ -1,0 +1,41 @@
+import { MotionSettings } from "../../design-system.slint";
+import { M3 } from "m3.slint";
+
+// Whether the list that shows has gone up under its bars, for the strip above
+// them. Each view with such a list tells its own bars, and only one shows.
+global CompactBars {
+    in-out property <bool> over-content;
+}
+
+// What the bars at the top of a phone's list stand on in the Material look
+// (docs/design-system.md, Looks): Material 3's top app bar, which turns from
+// the list's color to a container's once the list is under it (AppBarTokens),
+// with no line either way.
+export component CompactBarSurface inherits Rectangle {
+    // The color the view gives the bars.
+    in property <brush> fill;
+    // The list has gone up under them.
+    in property <bool> over-content;
+
+    init => { CompactBars.over-content = root.over-content; }
+    changed over-content => { CompactBars.over-content = root.over-content; }
+
+    // OnScrollContainerColor.
+    background: root.over-content ? M3.surface-container : root.fill;
+    // The standard scheme's effects spring (StandardMotionTokens: stiffness
+    // 1600, damping 1).
+    animate background { duration: 157ms; easing: spring(0); enabled: MotionSettings.enabled; }
+
+    @children
+}
+
+// The strip behind the system's status bar, right above those bars. An app bar
+// reaches up under the status bar, so the strip has its color.
+export component CompactBarStrip inherits Rectangle {
+    // A list with bars of its own shows right below.
+    in property <bool> above-bars;
+
+    background: !root.above-bars ? transparent
+        : CompactBars.over-content ? M3.surface-container : M3.surface;
+    animate background { duration: 157ms; easing: spring(0); enabled: MotionSettings.enabled; }
+}

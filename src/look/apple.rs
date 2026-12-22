@@ -1,11 +1,21 @@
 //! The Apple-style look on the systems it is made for: its icons are the
-//! system's own symbols.
+//! system's own symbols, and on a Mac its sidebar (`sidebar`), its menus
+//! (`menus`) and its questions (`alerts`) are AppKit's, and its colors and
+//! scroll bars are as chosen in System Settings (`settings`).
 //!
 //! `ui/looks/apple/symbols.tsv` names the symbol of each icon, and
 //! `scripts/check-looks.py` writes `roles` from it. The look's own drawings
 //! are its icons on other systems.
 
+#[cfg(appkit_look)]
+mod alerts;
+#[cfg(appkit_look)]
+mod menus;
 mod roles;
+#[cfg(appkit_look)]
+pub(crate) mod settings;
+#[cfg(appkit_look)]
+pub(crate) mod sidebar;
 
 use crate::Icons;
 use crate::platform::system_symbols;
@@ -34,6 +44,29 @@ where
     Icons<'a>: Global<'a, W>,
 {
     roles::set(&Icons::get(window), symbol);
+}
+
+/// Give the main window AppKit's sidebar, menus and alerts, and draw with what
+/// the user chose in System Settings. Startup calls it before the window is
+/// made.
+#[cfg(appkit_look)]
+pub(crate) fn follow(app: &crate::AppWindow) {
+    settings::follow(app);
+    sidebar::follow(app);
+    serve(app);
+}
+
+/// Show `window`'s menus and ask its questions with AppKit's own. Each window
+/// has globals of its own, so each one calls this as it opens.
+#[cfg(appkit_look)]
+pub(crate) fn serve<'a, W>(window: &'a W)
+where
+    W: ComponentHandle + 'static,
+    crate::SystemMenus<'a>: Global<'a, W, StaticSelf = crate::SystemMenus<'static>>,
+    crate::SystemAlerts<'a>: Global<'a, W, StaticSelf = crate::SystemAlerts<'static>>,
+{
+    menus::serve(window);
+    alerts::serve(window);
 }
 
 /// The image of the newest of `names` that this system has.

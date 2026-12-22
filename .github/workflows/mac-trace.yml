@@ -1,0 +1,39 @@
+name: Mac app trace
+on:
+  push:
+    branches: [tmp/probe-mac-trace]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trace:
+    name: window sizes on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, run: "51138610707", app: flectar-mail-macos-x64, look: flectar }
+          - { os: macos-15, run: "51075976595", app: mac-app-look-apple, look: apple }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .probe
+            scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ matrix.app }}
+          path: new
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - run: ls -l new; .probe/photos.sh spy.py "$(ls new/*.zip | head -n 1)" ${{ matrix.look }}
+        timeout-minutes: 9
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: trace-${{ matrix.os }}
+          path: results
+          retention-days: 5
