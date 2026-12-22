@@ -1,5 +1,10 @@
-// What this look hands the app's Rust code (docs/design-system.md, Looks):
-// its icons by role. On an Apple system the app sets each to the system's own
-// symbol when a window opens; anywhere else they stay the drawings they
-// start as.
+// What this look hands the app's Rust code (docs/design-system.md, Looks).
+// On a Mac the app puts AppKit's own sidebar under the window's, and sets the
+// colors and the way of the scroll bars to what the user chose in System
+// Settings. The icons it sets to the system's own symbols when a window opens,
+// on every Apple system. Anywhere else each stays what it starts as.
+import { ScrollBars } from "../../components/scroll-view.slint";
+import { SystemColors, AppKitColors } from "apple.slint";
+import { SidebarMaterial } from "tokens.slint";
+export { AppKitColors, ScrollBars, SidebarMaterial, SystemColors }
 export { Icons } from "icons.slint";

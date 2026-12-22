@@ -1,9 +1,10 @@
-import { HorizontalBox, VerticalBox, ScrollView } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { AndroidSigning } from "../android-signing.slint";
 import { AppIcon } from "../app-icon.slint";
 import { Button } from "../components/button.slint";
 import { IconButton, LineEdit } from "../components/controls.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { Icons } from "../look.slint";
 
@@ -106,7 +107,7 @@ export component OAuthSetupDialog inherits Rectangle {
         width: min(480px, parent.width - 32px);
         height: min(560px, parent.height - 32px);
         border-radius: LayoutMetrics.corner-base * 1.4;
-        border-width: 1px;
+        border-width: ControlMetrics.dialog-line-width;
         border-color: AppTheme.control-border;
         background: AppTheme.surface;
         clip: true;
@@ -220,7 +221,7 @@ export component OAuthSetupDialog inherits Rectangle {
                         }
                         if root.save-error != "" : Text {
                             text: root.save-error;
-                            color: AppTheme.destructive; font-size: TypeScale.caption; wrap: word-wrap;
+                            color: AppTheme.destructive-text; font-size: TypeScale.caption; wrap: word-wrap;
                         }
                         Rectangle { vertical-stretch: 1; }
                     }

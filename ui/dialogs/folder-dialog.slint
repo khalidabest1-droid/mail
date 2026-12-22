@@ -1,7 +1,7 @@
 import { Button } from "../components/button.slint";
 import { LineEdit } from "../components/controls.slint";
 import { Select } from "../components/select.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 
 // Folder editing belongs to the application overlay layer. Keeping this out of
@@ -77,7 +77,7 @@ export component FolderDialog inherits Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             border-radius: LayoutMetrics.corner-base * 1.2;
-            border-width: 1px;
+            border-width: ControlMetrics.dialog-line-width;
             border-color: root.ui-border-color;
             background: root.surface-color;
 

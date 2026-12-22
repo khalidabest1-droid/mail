@@ -1,4 +1,4 @@
-import { AppTheme, LayoutMetrics } from "design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "design-system.slint";
 import { TypeScale } from "typography.slint";
 import { Button } from "components/button.slint";
 import { IconButton, LineEdit } from "components/controls.slint";
@@ -45,7 +45,7 @@ export component SharedMailboxDialog inherits Rectangle {
     face := Rectangle {
         background: AppTheme.surface;
         border-radius: LayoutMetrics.container-radius;
-        border-width: 1px;
+        border-width: ControlMetrics.dialog-line-width;
         border-color: AppTheme.border-subtle;
         drop-shadow-blur: 24px;
         drop-shadow-offset-y: 8px;

@@ -1,7 +1,8 @@
-import { HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { Button } from "button.slint";
 import { TypeScale } from "../typography.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { DialogBack } from "../dialog-back.slint";
 
 // Reusable destructive confirmation overlay. The scrim intentionally does
@@ -24,7 +25,7 @@ export component ConfirmationDialog inherits Rectangle {
     in property <color> title-color;
     in property <color> body-color;
     in property <color> muted-color;
-    in property <color> danger-color: #d04a43;
+    in property <color> danger-color: AppTheme.destructive-text;
     // A confirmation that destroys nothing, such as marking mail read, asks
     // in the accent color instead of red.
     in property <bool> destructive: true;
@@ -139,7 +140,7 @@ export component ConfirmationDialog inherits Rectangle {
             // that is not enough, scrolls as a whole.
             height: min(max(244px, dialog-content.preferred-height), parent.height - 32px);
             border-radius: LayoutMetrics.corner-base * 1.2;
-            border-width: 1px;
+            border-width: ControlMetrics.dialog-line-width;
             border-color: root.dialog-border-color;
             background: root.surface;
             drop-shadow-blur: 24px;

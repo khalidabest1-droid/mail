@@ -22,7 +22,8 @@ import { MessageColors } from "../message-colors.slint";
 import { MailAdvancedFields, MailPorts, MailSecurityFields, TrustedCertificateFields } from "../components/mail-security-fields.slint";
 import { OAuthBrowserHelp } from "../components/oauth-browser-help.slint";
 import { OAuthSetupDialog } from "oauth-setup-dialog.slint";
-import { AboutSlint, HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
+import { AboutSlint, HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { AccountProblem, AccountRow, CalendarConnectionRow, MailProfileRow, ProfileMemberRow, StorageUsageRow } from "../models.slint";
 import { AccountCalendars } from "../components/account-calendars.slint";
 import { InviteDeviceDialog, JoinDeviceDialog, RecoveryWordsDialog, RedeemCodeDialog, SyncSettingsPage, SyncUi } from "../device-sync.slint";
@@ -58,7 +59,7 @@ import { SenderPicker } from "../components/search-picker.slint";
 import { RuntimeColorPicker, ThemeEditor } from "../components/theme-editor.slint";
 import { InterfaceText, TypeScale } from "../typography.slint";
 import { FontPicker, InstalledFonts } from "../components/font-picker.slint";
-import { AppTheme, LayoutMetrics, LookSettings, MotionSettings, SettingsIconPalette, SettingsMetrics, ServiceIconPalette, SidebarMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, LookSettings, MotionSettings, SettingsIconPalette, SettingsMetrics, ServiceIconPalette, SidebarMetrics, TabStripMetrics } from "../design-system.slint";
 import { CompactPageHeader, WorkspaceSidebarSurface } from "../components/workspace-layout.slint";
 import { TabSwitcherButton } from "../components/tab-overview.slint";
 import { LocalMailUi } from "../local-mail.slint";
@@ -161,11 +162,11 @@ component WorkspaceLayoutChoice inherits FocusVisibleScope {
         }
         layout-name := Text {
             x: 8px; y: 47px; width: parent.width - 16px; height: max(17px, self.preferred-height);
-            text: root.name; color: root.selected ? AppTheme.accent : AppTheme.body;
+            text: root.name; color: root.selected ? AppTheme.accent-text : AppTheme.body;
             font-size: TypeScale.caption; font-weight: root.selected ? 700 : 600;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
-        layout-hit := TouchArea { clicked => { root.pointer-activated(); root.chosen(); } mouse-cursor: pointer; }
+        layout-hit := TouchArea { clicked => { root.pointer-activated(); root.chosen(); } mouse-cursor: ControlMetrics.press-cursor; }
     }
 }
 
@@ -200,7 +201,7 @@ component StorageUsageCard inherits Rectangle {
         width: parent.width - 80px;
         height: max(24px, self.preferred-height);
         text: @tr("Local storage");
-        color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading;
+        color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading;
         font-size: TypeScale.subtitle;
         font-weight: SettingsMetrics.card-title-weight;
         letter-spacing: SettingsMetrics.card-title-tracking;
@@ -422,7 +423,7 @@ component SyncServiceCard inherits Rectangle {
                 padding: 0px;
                 spacing: 1px;
                 horizontal-stretch: 1;
-                Text { height: max(20px, self.preferred-height); text: @tr("Flectar Mail Sync"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.card-title-weight; letter-spacing: SettingsMetrics.card-title-tracking; vertical-alignment: center; overflow: elide; }
+                Text { height: max(20px, self.preferred-height); text: @tr("Flectar Mail Sync"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.card-title-weight; letter-spacing: SettingsMetrics.card-title-tracking; vertical-alignment: center; overflow: elide; }
                 Text { height: max(17px, self.preferred-height); text: @tr("Your setup on every device"); color: root.faint-text; font-size: TypeScale.caption; vertical-alignment: center; overflow: elide; }
             }
             VerticalLayout {
@@ -487,7 +488,7 @@ component SyncServiceCard inherits Rectangle {
                 label-width: parent.label-width;
                 value: root.plan;
                 label-color: root.secondary-text;
-                value-color: SyncUi.billing == "past-due" || SyncUi.billing == "trial-ended" || SyncUi.billing == "ended" || SyncUi.billing == "free-ended" ? AppTheme.destructive : root.body-text;
+                value-color: SyncUi.billing == "past-due" || SyncUi.billing == "trial-ended" || SyncUi.billing == "ended" || SyncUi.billing == "free-ended" ? AppTheme.destructive-text : root.body-text;
                 detail-color: root.faint-text;
             }
             Rectangle { height: 1px; background: root.card-border-color; }
@@ -1967,10 +1968,11 @@ export component SettingsDialog inherits Rectangle {
             y: 0px;
             width: parent.width;
             height: parent.height;
-            // A look's own layer shows under the strip (TabStripMetrics.layered),
-            // around the cards of a page, which are on its content layer
-            // (TabStripMetrics.content).
-            background: TabStripMetrics.layered ? transparent : root.page-bg;
+            // What a look has behind the workspaces shows in the sidebar
+            // (SidebarMetrics.see-through), and a layer of its own under the
+            // strip (TabStripMetrics.layered) around the cards of a page too,
+            // which are on its content layer (TabStripMetrics.content).
+            background: SidebarMetrics.see-through ? transparent : root.page-bg;
 
             HorizontalBox {
                 x: 0px;
@@ -2173,7 +2175,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 15px;
                                         padding-left: 20px;
                                         spacing: 5px;
-                                        Text { text: @tr("Interface"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("Interface"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         if SettingsMetrics.offers-palette && !LookSettings.follows-system-theme : SettingsSwitchRow {
                                             compact: root.compact;
                                             title: @tr("Monochrome sidebar icons");
@@ -2331,7 +2333,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 11px;
                                         padding-left: 20px;
                                         spacing: 5px;
-                                        Text { text: @tr("Sidebar"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("Sidebar"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         Text {
                                             text: @tr("Choose when the sidebar shows each mailbox, in every account. The Inbox always shows, and so does the mailbox you have open.");
                                             color: root.faint-text;
@@ -2378,7 +2380,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 7px;
-                                        Text { text: @tr("Inbox behavior"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("Inbox behavior"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         HorizontalBox {
                                             spacing: 8px;
                                             Text { horizontal-stretch: 1; text: @tr("Unified Inbox"); color: root.body-text; font-size: TypeScale.body; wrap: word-wrap; }
@@ -2492,7 +2494,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 4px;
-                                        Text { height: max(22px, self.preferred-height); text: @tr("Calendar"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
+                                        Text { height: max(22px, self.preferred-height); text: @tr("Calendar"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
                                         SettingsSelectRow {
                                             compact: root.compact;
                                             title: @tr("Add invitations to my calendar");
@@ -2521,7 +2523,7 @@ export component SettingsDialog inherits Rectangle {
                                         spacing: 7px;
                                         Text {
                                             text: @tr("Remote images");
-                                            color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading;
+                                            color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading;
                                             font-size: TypeScale.subtitle;
                                             font-weight: SettingsMetrics.heading-weight;
                                             wrap: word-wrap;
@@ -2554,7 +2556,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 7px;
-                                        Text { text: @tr("Links"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("Links"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         SettingsSwitchRow {
                                             compact: root.compact;
                                             title: @tr("Remove tracking from links");
@@ -2589,7 +2591,7 @@ export component SettingsDialog inherits Rectangle {
                                         spacing: 5px;
                                         // The tab's name heads this card when a search lists it
                                         // without the tabs.
-                                        if root.settings-search-query != "" : Text { text: root.general-tab-labels[2]; color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        if root.settings-search-query != "" : Text { text: root.general-tab-labels[2]; color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         SettingsSelectRow {
                                             compact: root.compact;
                                             title: @tr("Send new messages from");
@@ -2696,7 +2698,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 4px;
-                                        Text { height: max(22px, self.preferred-height); text: @tr("Sending"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
+                                        Text { height: max(22px, self.preferred-height); text: @tr("Sending"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
                                         SettingsSelectRow {
                                             compact: root.compact;
                                             title: @tr("Undo send");
@@ -2742,7 +2744,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 15px;
                                         padding-left: 20px;
                                         spacing: 5px;
-                                        Text { text: @tr("Language and time"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("Language and time"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         SettingsSelectRow {
                                             compact: root.compact;
                                             title: @tr("Display language");
@@ -2788,7 +2790,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 7px;
-                                        Text { text: @tr("System integration"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                        Text { text: @tr("System integration"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                         // The Flatpak has no tray icon.
                                         if root.tray_supported : VerticalLayout {
                                             spacing: 7px;
@@ -2936,7 +2938,7 @@ export component SettingsDialog inherits Rectangle {
                                         padding-bottom: 18px;
                                         padding-left: 20px;
                                         spacing: 4px;
-                                        Text { height: max(22px, self.preferred-height); text: @tr("Sync and notifications"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
+                                        Text { height: max(22px, self.preferred-height); text: @tr("Sync and notifications"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; vertical-alignment: center; wrap: word-wrap; }
                                         SettingsSelectRow {
                                             compact: root.compact;
                                             title: @tr("Check for new mail");
@@ -3204,7 +3206,7 @@ export component SettingsDialog inherits Rectangle {
                                 VerticalBox {
                                     padding: 18px;
                                     spacing: 8px;
-                                    Text { text: @tr("Suggested people"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                    Text { text: @tr("Suggested people"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                     Text {
                                         height: max(root.compact ? 52px : 34px, self.preferred-height);
                                         text: @tr("People you email remain available as local suggestions and never sync to CardDAV. Clear them any time to restart learning.");
@@ -3246,7 +3248,7 @@ export component SettingsDialog inherits Rectangle {
                                 blocked-senders := VerticalBox {
                                     padding: 18px;
                                     spacing: 8px;
-                                    Text { text: @tr("Blocked senders"); color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
+                                    Text { text: @tr("Blocked senders"); color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading; font-size: TypeScale.subtitle; font-weight: SettingsMetrics.heading-weight; wrap: word-wrap; }
                                     Text {
                                         height: self.preferred-height;
                                         text: @tr("Their mail goes to Spam when Flectar Mail receives it. Block a sender from the menu of one of their messages.");
@@ -3315,7 +3317,7 @@ export component SettingsDialog inherits Rectangle {
                                 body-text: root.body-text;
                                 secondary-text: root.secondary-text;
                                 faint-text: root.faint-text;
-                                error-color: #d04a43;
+                                error-color: AppTheme.destructive-text;
                                 open-ai => { root.settings_tab = "AI"; }
                             }
                         }
@@ -3345,7 +3347,7 @@ export component SettingsDialog inherits Rectangle {
                                 body-text: root.body-text;
                                 secondary-text: root.secondary-text;
                                 faint-text: root.faint-text;
-                                error-color: #d04a43;
+                                error-color: AppTheme.destructive-text;
                             }
                         }
                     }
@@ -3489,7 +3491,7 @@ export component SettingsDialog inherits Rectangle {
                                                         : rule.place == "some" ? @tr("{} · On some servers", self.accounts)
                                                         : rule.place == "app" ? @tr("{} · On this device", self.accounts)
                                                         : self.accounts;
-                                                    color: rule.problem ? AppTheme.destructive : root.faint-text;
+                                                    color: rule.problem ? AppTheme.destructive-text : root.faint-text;
                                                     font-size: TypeScale.caption;
                                                     wrap: rule.problem ? word-wrap : no-wrap;
                                                     overflow: elide;
@@ -3623,7 +3625,7 @@ export component SettingsDialog inherits Rectangle {
                                     width: parent.width - (root.compact ? 40px : 180px);
                                     height: max(24px, self.preferred-height);
                                     text: @tr("Profiles");
-                                    color: SettingsMetrics.accent-headings ? AppTheme.accent : root.heading;
+                                    color: SettingsMetrics.accent-headings ? AppTheme.accent-text : root.heading;
                                     font-size: TypeScale.subtitle;
                                     font-weight: SettingsMetrics.card-title-weight;
                                     vertical-alignment: center;
@@ -3951,7 +3953,7 @@ export component SettingsDialog inherits Rectangle {
                                         enabled: !drop-target.single;
                                         width: parent.width;
                                         height: drop-target.collapsed-height;
-                                        mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
+                                        mouse-cursor: self.enabled ? ControlMetrics.press-cursor : MouseCursor.default;
                                         clicked => { drop-target.toggle(); }
                                     }
                                     // Everything in the header sits on one center line.
@@ -4014,7 +4016,7 @@ export component SettingsDialog inherits Rectangle {
                                             spacing: 2px;
                                             account-name := Text { height: max(19px, self.preferred-height); text: account.name; color: root.heading; font-size: TypeScale.body-large; font-weight: SettingsMetrics.heading-weight; overflow: elide; }
                                             account-email := Text { height: max(16px, self.preferred-height); text: account.email; color: root.secondary-text; font-size: TypeScale.caption; overflow: elide; }
-                                            account-state := Text { height: max(16px, self.preferred-height); text: account.status == "offline" ? @tr("Couldn't check mail · Retrying automatically") : account.status == "throttled" ? (account.resume_at == "" ? AccountStatusText.problem(AccountProblem.waiting) : @tr("two parts of a status line" => "{0} · {1}", AccountStatusText.problem(AccountProblem.waiting), AccountStatusText.checks-again(account.resume_day, account.resume_at))) : account.status == "needs_reauth" ? @tr("Sign-in required") : account.status == "syncing" ? @tr("Checking for new mail…") : account.status == "idle" ? (account.opened_with != "" ? @tr("Connected · Shared mailbox") : account.mail_protocol == "gmail" ? @tr("Connected · Gmail") : account.mail_protocol == "jmap" ? @tr("Connected · JMAP") : account.mail_protocol == "graph" ? @tr("Connected · Microsoft Graph") : account.mail_protocol == "exchange" ? @tr("Connected · Exchange") : account.mail_protocol == "pop3" ? (account.receive_only ? (drop-target.unencrypted ? @tr("Connected without encryption · POP3") : @tr("Connected · POP3")) : drop-target.unencrypted ? @tr("Connected without encryption · POP3 + SMTP") : @tr("Connected · POP3 + SMTP")) : account.receive_only ? (drop-target.unencrypted ? @tr("Connected without encryption · IMAP") : @tr("Connected · IMAP")) : drop-target.unencrypted ? @tr("Connected without encryption · IMAP + SMTP") : @tr("Connected · IMAP + SMTP")) : @tr("Account status: {}", account.status); color: account.status == "needs_reauth" ? #c0392b : account.status == "idle" && drop-target.unencrypted ? AppTheme.destructive : root.faint-text; font-size: TypeScale.caption; overflow: elide; }
+                                            account-state := Text { height: max(16px, self.preferred-height); text: account.status == "offline" ? @tr("Couldn't check mail · Retrying automatically") : account.status == "throttled" ? (account.resume_at == "" ? AccountStatusText.problem(AccountProblem.waiting) : @tr("two parts of a status line" => "{0} · {1}", AccountStatusText.problem(AccountProblem.waiting), AccountStatusText.checks-again(account.resume_day, account.resume_at))) : account.status == "needs_reauth" ? @tr("Sign-in required") : account.status == "syncing" ? @tr("Checking for new mail…") : account.status == "idle" ? (account.opened_with != "" ? @tr("Connected · Shared mailbox") : account.mail_protocol == "gmail" ? @tr("Connected · Gmail") : account.mail_protocol == "jmap" ? @tr("Connected · JMAP") : account.mail_protocol == "graph" ? @tr("Connected · Microsoft Graph") : account.mail_protocol == "exchange" ? @tr("Connected · Exchange") : account.mail_protocol == "pop3" ? (account.receive_only ? (drop-target.unencrypted ? @tr("Connected without encryption · POP3") : @tr("Connected · POP3")) : drop-target.unencrypted ? @tr("Connected without encryption · POP3 + SMTP") : @tr("Connected · POP3 + SMTP")) : account.receive_only ? (drop-target.unencrypted ? @tr("Connected without encryption · IMAP") : @tr("Connected · IMAP")) : drop-target.unencrypted ? @tr("Connected without encryption · IMAP + SMTP") : @tr("Connected · IMAP + SMTP")) : @tr("Account status: {}", account.status); color: account.status == "needs_reauth" ? AppTheme.destructive-text : account.status == "idle" && drop-target.unencrypted ? AppTheme.destructive-text : root.faint-text; font-size: TypeScale.caption; overflow: elide; }
                                             // A shared mailbox names the account whose sign-in opens it.
                                             if account.opened_with != "" : Text { height: max(16px, self.preferred-height); text: @tr("Opened with {}", account.opened_with); color: root.faint-text; font-size: TypeScale.caption; overflow: elide; }
                                             if account.checked_at != "" : Text { height: max(16px, self.preferred-height); text: AccountStatusText.last-checked(account.checked_day, account.checked_at); color: root.faint-text; font-size: TypeScale.caption; overflow: elide; }
@@ -4060,7 +4062,7 @@ export component SettingsDialog inherits Rectangle {
                                         text: account.sync_error == "" ? ""
                                             : account.status == "throttled" ? account.sync_error
                                             : @tr("Mail synchronization error: {}", account.sync_error);
-                                        text-color: account.status == "throttled" ? root.faint-text : AppTheme.destructive;
+                                        text-color: account.status == "throttled" ? root.faint-text : AppTheme.destructive-text;
                                         font-size: TypeScale.caption;
                                     }
                                     // The account's settings, below the header. Clipped only
@@ -4099,7 +4101,7 @@ export component SettingsDialog inherits Rectangle {
                                             y: drop-target.collapsed-height + (root.compact ? 56px : 16px);
                                             width: min(self.preferred-width, parent.width - self.x - 16px);
                                             height: self.preferred-height;
-                                            row-height: root.compact ? LayoutMetrics.touch-target : 36px;
+                                            row-height: root.compact ? LayoutMetrics.touch-target : LayoutMetrics.medium-control-height;
                                             labels: [@tr("General"), @tr("Signatures"), @tr("Composing"), @tr("OpenPGP"), @tr("Automatic replies")];
                                             current: root.account-tab;
                                             chosen(index) => { root.account-tab = index; }
@@ -4331,7 +4333,7 @@ export component SettingsDialog inherits Rectangle {
                                                 text: account.server_keeps_mail_days == 0
                                                     ? @tr("This server removes mail as soon as it's downloaded.")
                                                     : @tr("This server removes downloaded mail after one day." | "This server removes downloaded mail after {n} days." % account.server_keeps_mail_days);
-                                                color: AppTheme.destructive;
+                                                color: AppTheme.destructive-text;
                                                 font-size: TypeScale.caption;
                                                 wrap: word-wrap;
                                             }
@@ -4471,7 +4473,7 @@ export component SettingsDialog inherits Rectangle {
                                                         : contacts-row.outlook ? @tr("Outlook Contacts")
                                                         : account.carddav_google ? @tr("Google Contacts")
                                                         : account.carddav_url;
-                                                    color: contacts-row.needs-sign-in ? AppTheme.destructive : root.faint-text;
+                                                    color: contacts-row.needs-sign-in ? AppTheme.destructive-text : root.faint-text;
                                                     font-size: TypeScale.caption;
                                                     wrap: contacts-row.offers-provider ? TextWrap.word-wrap : TextWrap.no-wrap;
                                                     overflow: elide;
@@ -4538,7 +4540,7 @@ export component SettingsDialog inherits Rectangle {
                                                         ? @tr("Could not connect Outlook Contacts: {}", contacts-row.connect-error)
                                                         : @tr("Could not connect Google Contacts: {}", contacts-row.connect-error))
                                                         : @tr("Contacts sync error: {}", contacts-row.sync-error);
-                                                    text-color: AppTheme.destructive;
+                                                    text-color: AppTheme.destructive-text;
                                                     font-size: TypeScale.caption;
                                                 }
                                                 // Phones stack the buttons below the texts, as the
@@ -4722,7 +4724,7 @@ export component SettingsDialog inherits Rectangle {
                                 body-text: root.body-text;
                                 secondary-text: root.secondary-text;
                                 faint-text: root.faint-text;
-                                error-color: #d04a43;
+                                error-color: AppTheme.destructive-text;
                             }
                         }
                     }
@@ -5165,7 +5167,7 @@ export component SettingsDialog inherits Rectangle {
                                 body-text: root.body-text;
                                 secondary-text: root.secondary-text;
                                 faint-text: root.faint-text;
-                                warning-text: AppTheme.destructive;
+                                warning-text: AppTheme.destructive-text;
                             }
                         }
                     }
@@ -5580,7 +5582,7 @@ export component SettingsDialog inherits Rectangle {
                 height: min(root.compact ? 500px : 430px, parent.height - 24px);
                 background: root.surface;
                 border-radius: LayoutMetrics.corner-base * 1.2;
-                border-width: 1px;
+                border-width: ControlMetrics.dialog-line-width;
                 border-color: root.border-subtle;
                 drop-shadow-blur: 24px;
                 drop-shadow-offset-y: 8px;
@@ -5730,7 +5732,7 @@ export component SettingsDialog inherits Rectangle {
                 height: min(carddav-column.preferred-height, parent.height - 24px);
                 background: root.surface;
                 border-radius: LayoutMetrics.corner-base * 1.2;
-                border-width: 1px;
+                border-width: ControlMetrics.dialog-line-width;
                 border-color: root.border-subtle;
                 drop-shadow-blur: 24px;
                 drop-shadow-offset-y: 8px;
@@ -5878,7 +5880,7 @@ export component SettingsDialog inherits Rectangle {
                 height: min(root.compact || root.account_has_servers ? 520px : 480px, parent.height - 24px);
                 background: root.surface;
                 border-radius: LayoutMetrics.corner-base * 1.2;
-                border-width: 1px;
+                border-width: ControlMetrics.dialog-line-width;
                 border-color: root.border-subtle;
                 drop-shadow-blur: 24px;
                 drop-shadow-offset-y: 8px;
@@ -6074,7 +6076,7 @@ export component SettingsDialog inherits Rectangle {
                                 y: 8px;
                                 width: parent.width - 20px;
                                 text: root.sync_status;
-                                text-color: root.account_setup_in_progress ? root.body-text : AppTheme.destructive;
+                                text-color: root.account_setup_in_progress ? root.body-text : AppTheme.destructive-text;
                                 font-size: TypeScale.caption;
                             }
                         }
@@ -6237,7 +6239,7 @@ export component SettingsDialog inherits Rectangle {
                 height: min(profile-content.preferred-height, parent.height - 24px);
                 background: root.surface;
                 border-radius: LayoutMetrics.corner-base * 1.2;
-                border-width: 1px;
+                border-width: ControlMetrics.dialog-line-width;
                 border-color: root.border-subtle;
                 drop-shadow-blur: 24px;
                 drop-shadow-offset-y: 8px;
@@ -6336,7 +6338,7 @@ export component SettingsDialog inherits Rectangle {
                                 }
                             }
                         }
-                        if root.profile-editor-error != "" : Text { text: root.profile-editor-error; color: AppTheme.destructive; font-size: TypeScale.caption; wrap: word-wrap; }
+                        if root.profile-editor-error != "" : Text { text: root.profile-editor-error; color: AppTheme.destructive-text; font-size: TypeScale.caption; wrap: word-wrap; }
                         HorizontalLayout {
                             spacing: 8px;
                             padding-top: 2px;

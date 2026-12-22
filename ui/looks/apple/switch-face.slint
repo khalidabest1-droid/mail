@@ -11,13 +11,16 @@ export component SwitchFace inherits Rectangle {
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
 
     // The size of a switch in this look.
     out property <length> natural-width: 36px;
     out property <length> natural-height: 16px;
 
-    background: root.checked ? AppTheme.accent : Apple.track;
+    background: root.checked ? Apple.control-accent : Apple.track;
     opacity: root.enabled ? 1 : 0.4;
     animate background { duration: 160ms; easing: ease-out; enabled: MotionSettings.enabled; }
 

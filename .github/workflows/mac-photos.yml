@@ -1,0 +1,67 @@
+name: Mac app photographs
+on:
+  push:
+    branches: [tmp/probe-mac-photos]
+permissions:
+  contents: read
+  actions: read
+env:
+  # The build to look at, and an older one to compare with.
+  NEW_RUN: "51075976595"
+  OLD_RUN: "50971383553"
+jobs:
+  photos:
+    name: ${{ matrix.script }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [xcode-27, macos-26, macos-15]
+        script: [photos.py, menus.py]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .probe
+            scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac-app-look-apple
+          path: new
+          run-id: ${{ env.NEW_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac-app-look-apple
+          path: old
+          run-id: ${{ env.OLD_RUN }}
+          github-token: ${{ github.token }}
+      - name: The released beta.1
+        if: matrix.script == 'photos.py'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.1.0-beta.1 --repo "$GITHUB_REPOSITORY" --pattern '*-macos-arm64.zip' --dir beta
+      - name: The packaging's own checks, which need the program to run
+        if: matrix.script == 'menus.py'
+        run: |
+          mkdir -p out checks
+          ditto -x -k new/flectar-mail-macos-arm64.zip checks
+          app="checks/Flectar Mail.app"
+          {
+            for check in "test-pdf-preview.py|$app/Contents/MacOS/flectar-mail" "test-macos-look.py|$app" "test-look-start-guard.py|$app"; do
+              echo "== ${check%%|*}"
+              python3 "scripts/${check%%|*}" "${check#*|}" 2>&1
+              echo "exit $?"
+            done
+          } | tee out/checks.txt
+          rm -rf "$HOME/Library/Application Support/flectar-mail"
+      - run: .probe/photos.sh ${{ matrix.script }} new/flectar-mail-macos-arm64.zip old/flectar-mail-macos-arm64.zip beta/*.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ${{ matrix.script }}-${{ matrix.os }}
+          path: out
+          retention-days: 5

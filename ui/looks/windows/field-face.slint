@@ -32,10 +32,11 @@ export component FieldFace inherits Rectangle {
     private property <bool> boxed: !root.flat && (root.outlined || root.filled || root.invalid || root.focused);
 
     border-width: root.boxed ? 1px : 0px;
-    border-color: root.invalid ? AppTheme.destructive : AppTheme.input-border;
+    border-color: root.invalid ? AppTheme.destructive
+        : Win.contrast && !root.enabled ? Win.text-disabled : AppTheme.input-border;
     background: !root.boxed ? transparent
         : root.focused ? Win.input-active : root.fill;
-    opacity: root.enabled ? 1 : 0.5;
+    opacity: root.enabled || Win.contrast ? 1 : 0.5;
 
     // TextControlElevationBorderBrush: the strong stroke over the last row,
     // and back at the box's own stroke a row further in. Its focused one has

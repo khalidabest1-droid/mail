@@ -1,8 +1,8 @@
 // The editor of a rule that sorts new mail (#238): its name and account,
 // the conditions mail must meet, and what to do with it (src/rules.rs).
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { Select } from "select.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { MailRules } from "../rules.slint";
 import { Button } from "button.slint";
@@ -306,7 +306,7 @@ export component RuleEditor inherits Rectangle {
 
     background: AppTheme.surface;
     border-radius: LayoutMetrics.corner-base * 1.2;
-    border-width: 1px;
+    border-width: ControlMetrics.dialog-line-width;
     border-color: AppTheme.border-subtle;
     drop-shadow-blur: 24px;
     drop-shadow-offset-y: 8px;
@@ -496,7 +496,7 @@ export component RuleEditor inherits Rectangle {
                 }
                 if MailRules.error != "" : Text {
                     text: MailRules.error;
-                    color: AppTheme.destructive;
+                    color: AppTheme.destructive-text;
                     font-size: TypeScale.caption;
                     wrap: word-wrap;
                 }

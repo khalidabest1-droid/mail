@@ -1,6 +1,6 @@
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "scroll-view.slint";
 import { AccountRow } from "models.slint";
-import { AppTheme, LayoutMetrics } from "design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "design-system.slint";
 import { TypeScale } from "typography.slint";
 import { Badge } from "components/badge.slint";
 import { Button } from "components/button.slint";
@@ -109,7 +109,7 @@ export component CalendarsDialog inherits Rectangle {
         visible: !root.step-open;
         background: AppTheme.surface;
         border-radius: LayoutMetrics.corner-base * 1.2;
-        border-width: 1px;
+        border-width: ControlMetrics.dialog-line-width;
         border-color: AppTheme.border-subtle;
         drop-shadow-blur: 24px;
         drop-shadow-offset-y: 8px;
@@ -307,7 +307,7 @@ export component CalendarsDialog inherits Rectangle {
 
                 if CalendarsUi.error != "" && CalendarsUi.account-id == root.account.id : Text {
                     text: CalendarsUi.error;
-                    color: AppTheme.destructive;
+                    color: AppTheme.destructive-text;
                     font-size: TypeScale.caption;
                     wrap: word-wrap;
                 }
@@ -403,7 +403,7 @@ export component CalendarColorDialog inherits Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             border-radius: LayoutMetrics.corner-base * 1.2;
-            border-width: 1px;
+            border-width: ControlMetrics.dialog-line-width;
             border-color: AppTheme.border;
             background: AppTheme.surface;
 
