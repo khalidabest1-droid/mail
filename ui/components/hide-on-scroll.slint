@@ -1,5 +1,5 @@
-import { ScrollView } from "std-widgets.slint";
-import { MotionSettings } from "../design-system.slint";
+import { ScrollView } from "../scroll-view.slint";
+import { ControlMetrics, MotionSettings } from "../design-system.slint";
 
 // Shared by the reader's heading and the phone's bars. They slide out of the
 // way while the user scrolls their content down and come back as soon as the
@@ -143,8 +143,7 @@ export component SlidingBars inherits Flickable {
 export component ListScrollbar inherits ScrollView {
     in property <length> list-content-height;
     in property <length> list-visible-height;
-    // The width of the style's scrollbar.
-    width: 14px;
+    width: ControlMetrics.scroll-bar-size;
     content-width: self.width;
     content-height: root.list-content-height - root.list-visible-height + self.visible-height;
     horizontal-scrollbar-policy: always-off;

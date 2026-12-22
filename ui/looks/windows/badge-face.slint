@@ -18,7 +18,7 @@ export component BadgeFace inherits Rectangle {
     out property <length> natural-height: 16px;
     out property <length> padding-x: 5px;
 
-    private property <color> fill: root.tone == "accent" || root.tone == "solid" ? AppTheme.accent
+    private property <color> fill: Win.contrast || root.tone == "accent" || root.tone == "solid" ? AppTheme.accent
         : root.tone == "destructive" ? AppTheme.destructive
         : AppTheme.dark ? #9d9d9d : #8a8a8a;
 
