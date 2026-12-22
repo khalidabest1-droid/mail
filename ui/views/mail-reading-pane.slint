@@ -1,7 +1,8 @@
 import { AccountMailPreferences } from "../components/account-mail-preferences.slint";
 import { PopupMenu, PopupMenuEntry, PopupMenuSpace } from "../components/popup-menu.slint";
 import { ZoomControls } from "../components/zoom-controls.slint";
-import { HorizontalBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ListView, ScrollView } from "../scroll-view.slint";
 import { MailAttachments, EmailReader, EmailLink, EmailTile, MailLabelRow, MailboxRole, MessageDetails, OpenMessages, ReaderCaret, ThreadMessageRow } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
@@ -18,10 +19,10 @@ import { RenderingInfoDialog } from "../dialogs/rendering-info-dialog.slint";
 import { MovePickerUi } from "../dialogs/move-dialog.slint";
 import { ReminderUi, SendLaterUi, SnoozeUi } from "../dialogs/when-dialog.slint";
 import { TypeScale } from "../typography.slint";
-import { AppTheme, LayoutMetrics, MailIconPalette, MotionSettings, ReaderMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, MailIconPalette, MotionSettings, ReaderMetrics, TabStripMetrics, ToolbarMetrics } from "../design-system.slint";
 import { MessageColors } from "../message-colors.slint";
 import { WindowChrome, WindowControlsClearance } from "../window-chrome.slint";
-import { Shortcut, Shortcuts } from "../shortcuts.slint";
+import { MenuCommands, Shortcut, Shortcuts } from "../shortcuts.slint";
 import { LocalMailUi } from "../local-mail.slint";
 import { Unsubscribe } from "../unsubscribe.slint";
 import { ScrollFade } from "../components/scroll-fade.slint";
@@ -153,7 +154,7 @@ component LabelColorSwatch inherits Rectangle {
         accessible-checked: root.selected;
         accessible-action-default => { root.chosen(); }
         clicked => { root.chosen(); }
-        mouse-cursor: pointer;
+        mouse-cursor: ControlMetrics.press-cursor;
     }
 }
 
@@ -600,7 +601,7 @@ component ThreadMessageHeader inherits Rectangle {
         text: root.shown-open
             ? root.address + (root.to == "" ? "" : " · " + @tr("to {}", root.to))
             : root.body-pending ? @tr("Loading message…") : root.preview;
-        color: root.body-pending ? root.accent : root.secondary-text;
+        color: root.body-pending ? AppTheme.accent-text : root.secondary-text;
         font-size: TypeScale.secondary;
         overflow: elide;
         vertical-alignment: center;
@@ -686,7 +687,7 @@ component ThreadMessageHeader inherits Rectangle {
     header-hit := TouchArea {
         // Also on for the right-click menu of a header that can't be opened.
         enabled: root.thread-interactive || root.selected || root.address != "";
-        mouse-cursor: root.thread-interactive || root.selected ? pointer : default;
+        mouse-cursor: root.thread-interactive || root.selected ? ControlMetrics.press-cursor : default;
         clicked => {
             if root.address-long-pressed {
                 root.address-long-pressed = false;
@@ -828,7 +829,7 @@ export component MailReadingPane inherits FocusScope {
                     : @tr("Reminds you {}", ReminderUi.open-remind-time))
             : "";
     private property <color> waiting-color: root.scheduled && SendLaterUi.open-send-error != "" ? AppTheme.destructive
-        : root.reminding && ReminderUi.open-due ? AppTheme.accent
+        : root.reminding && ReminderUi.open-due ? AppTheme.accent-text
         : root.secondary-text;
     private property <bool> waiting-line: root.compact && root.waiting-text != "";
     private property <length> waiting-line-height: root.waiting-line ? 30px : 0px;
@@ -884,7 +885,7 @@ export component MailReadingPane inherits FocusScope {
     // A look that draws a pointer layout's groups of buttons as shapes
     // spaces the buttons its own way there, for the room the shapes take.
     private property <length> toolbar-slot: root.toolbar-button
-        + (ReaderMetrics.spaced-toolbar && !root.compact ? ReaderMetrics.toolbar-spacing : root.toolbar-spacing);
+        + (ToolbarMetrics.capsules && !root.compact ? ToolbarMetrics.spacing : root.toolbar-spacing);
     // The space between two buttons as the toolbar has it.
     private property <length> toolbar-gap: root.toolbar-slot - root.toolbar-button;
     // Integrated caption buttons can leave room for only Close, Reply and
@@ -1130,6 +1131,9 @@ export component MailReadingPane inherits FocusScope {
         find-input.focus();
     }
 
+    private property <int> menu-asked: MenuCommands.asked;
+    changed menu-asked => { if root.shown && MenuCommands.command == "find" { root.open-find(); } }
+
     function toggle-reader-mode() {
         EmailReader.reader-mode = !EmailReader.reader-mode;
         if EmailReader.reader-mode {
@@ -1373,7 +1377,7 @@ export component MailReadingPane inherits FocusScope {
     // this much room under the body, above the attachments and actions, and
     // waits at the bottom of the pane while the body runs on below it.
     private property <length> sideways-scrollbar-height: root.wide-message
-        && root.sideways-scroll-range > 0px ? 14px : 0px;
+        && root.sideways-scroll-range > 0px ? ControlMetrics.scroll-bar-size : 0px;
     // Where the bar sits in the pane, never above the top of the body.
     private property <length> sideways-scrollbar-y: max(
         root.accordion-scroll-y + root.heading-height + root.message-body-y + root.banner-offset,
@@ -1608,7 +1612,7 @@ export component MailReadingPane inherits FocusScope {
                             padding-left: max(parent.inset, toolbar-clearance.leading);
                             padding-right: max(parent.inset, toolbar-clearance.trailing);
                             padding-bottom: 0px;
-                            spacing: ReaderMetrics.spaced-toolbar ? root.toolbar-gap : root.toolbar-spacing;
+                            spacing: ToolbarMetrics.capsules ? root.toolbar-gap : root.toolbar-spacing;
                             cross-axis-alignment: center;
                             ToolbarIconButton {
                                 visible: root.has_selected;
@@ -1909,7 +1913,7 @@ export component MailReadingPane inherits FocusScope {
                                                                 root.toggle-mail-label(label.id, !label.applied);
                                                                 label-popup.close();
                                                             }
-                                                            mouse-cursor: pointer;
+                                                            mouse-cursor: ControlMetrics.press-cursor;
                                                         }
                                                         IconButton {
                                                             x: parent.width - 34px;
@@ -1993,7 +1997,7 @@ export component MailReadingPane inherits FocusScope {
                         }
                     }
 
-                    Rectangle { height: ReaderMetrics.toolbar-line-width; background: root.border; }
+                    Rectangle { height: ToolbarMetrics.line-width; background: root.border; }
 
                     // The subject, labels and summary stay at the top of the message
                     // while it scrolls down only a little. Past that they slide up out
@@ -2127,7 +2131,7 @@ export component MailReadingPane inherits FocusScope {
                                                         heading: root.heading;
                                                         body-text: root.heading;
                                                         secondary-text: root.secondary-text;
-                                                        error-color: #d04a43;
+                                                        error-color: AppTheme.destructive-text;
                                                         keyboard-entered => { heading-scroll.show(); }
                                                     }
                                                 }
@@ -2379,7 +2383,7 @@ export component MailReadingPane inherits FocusScope {
                                                     TranslationBar {
                                                         compact: root.compact;
                                                         text-color: root.secondary-text;
-                                                        error-color: #d04a43;
+                                                        error-color: AppTheme.destructive-text;
                                                     }
                                                 }
                                                 // A calendar the message carries (#228), above the
@@ -2963,7 +2967,7 @@ export component MailReadingPane inherits FocusScope {
                                                                     attachment-focus.pointer-activated();
                                                                     MailAttachments.command(attachment.previewable ? "preview" : "download", attachment.id);
                                                                 }
-                                                                mouse-cursor: pointer;
+                                                                mouse-cursor: ControlMetrics.press-cursor;
                                                             }
                                                         }
                                                     }
@@ -3325,7 +3329,7 @@ export component MailReadingPane inherits FocusScope {
                                                     vertical-alignment: center;
                                                 }
                                                 bar-touch := TouchArea {
-                                                    mouse-cursor: pointer;
+                                                    mouse-cursor: ControlMetrics.press-cursor;
                                                     clicked => {
                                                         if action.id == "copy" {
                                                             root.copy-to-clipboard(root.selected_text);
@@ -3362,7 +3366,7 @@ export component MailReadingPane inherits FocusScope {
                                 // under the pointer and changes the scroll distance.
                                 ScrollView {
                                     x: parent.width - self.width;
-                                    width: 14px;
+                                    width: ControlMetrics.scroll-bar-size;
                                     height: email-scroll.visible-height;
                                     content-width: self.width;
                                     content-height: email-scroll.content-height;

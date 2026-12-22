@@ -1,12 +1,13 @@
-import { ListView, VerticalBox } from "std-widgets.slint";
+import { VerticalBox } from "std-widgets.slint";
+import { ListView } from "../scroll-view.slint";
 import { EmailTemplateRow } from "../models.slint";
 import { Button } from "button.slint";
 import { ConfirmationDialog } from "confirmation-dialog.slint";
 import { IconButton, LineEdit, TextEdit } from "controls.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { PopupMenu } from "popup-menu.slint";
-import { Icons } from "../look.slint";
+import { Icons, PressSurface } from "../look.slint";
 
 export component EmailTemplates inherits Rectangle {
     in-out property <bool> open: false;
@@ -186,7 +187,7 @@ export component EmailTemplates inherits Rectangle {
                     width: max(0px, parent.width - 176px);
                     height: 34px;
                     text: root.notice;
-                    color: root.notice-is-error ? #d04a43 : root.accent-color;
+                    color: root.notice-is-error ? AppTheme.destructive-text : AppTheme.accent-text;
                     font-size: TypeScale.caption;
                     vertical-alignment: center;
                     overflow: elide;
@@ -212,7 +213,10 @@ export component EmailTemplates inherits Rectangle {
                     horizontal-scrollbar-policy: always-off;
                     mouse-drag-pan-enabled: root.compact;
 
-                    for template[index] in root.templates : Rectangle {
+                    for template[index] in root.templates : PressSurface {
+                        pressed: template-hit.pressed;
+                        press-x: template-hit.pressed-x;
+                        press-y: template-hit.pressed-y;
                         width: max(0px, templates-list.visible-width - 12px);
                         height: template-detail.y + template-detail.height + 12px;
                         border-radius: LayoutMetrics.corner-base * 0.7;
@@ -255,7 +259,7 @@ export component EmailTemplates inherits Rectangle {
                             clicked => {
                                 if root.use-template(template.id) { root.close-dialog(); }
                             }
-                            mouse-cursor: pointer;
+                            mouse-cursor: ControlMetrics.press-cursor;
                         }
 
                         Button {
@@ -378,7 +382,7 @@ export component EmailTemplates inherits Rectangle {
                 if root.notice != "" : Text {
                     height: max(22px, self.preferred-height);
                     text: root.notice;
-                    color: root.notice-is-error ? #d04a43 : root.accent-color;
+                    color: root.notice-is-error ? AppTheme.destructive-text : AppTheme.accent-text;
                     font-size: TypeScale.caption;
                     overflow: elide;
                 }

@@ -15,6 +15,9 @@ export component CheckBoxFace inherits Rectangle {
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
 
     // The width that shows the box and its whole label, and the height they
@@ -30,14 +33,14 @@ export component CheckBoxFace inherits Rectangle {
         width: 16px;
         height: 16px;
         border-radius: LayoutMetrics.small-radius;
-        background: root.checked ? (root.pressed ? AppTheme.accent-pressed : AppTheme.accent)
+        background: root.checked ? (root.pressed ? Apple.control-accent-pressed : Apple.control-accent)
             : root.pressed ? Apple.gray3 : Apple.track;
 
         CheckMark {
             visible: root.checked;
             width: parent.width;
             height: parent.height;
-            ink: Apple.on-accent;
+            ink: Apple.on-control-accent;
         }
     }
 

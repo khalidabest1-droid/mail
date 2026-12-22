@@ -6,7 +6,7 @@ import { WorkspacePaneResizeHandle } from "../components/workspace-layout.slint"
 import { MailListPane } from "mail-list-pane.slint";
 import { BoundReadingPane, ReaderUi } from "../reader-ui.slint";
 import { TabsUi } from "../components/workspace-navigation.slint";
-import { Shortcuts } from "../shortcuts.slint";
+import { MenuCommands, Shortcuts } from "../shortcuts.slint";
 import { Notice } from "../notice.slint";
 import { LocalMailUi } from "../local-mail.slint";
 import { MovePickerUi } from "../dialogs/move-dialog.slint";
@@ -254,6 +254,19 @@ export component MailView inherits FocusScope {
         enabled: Shortcuts.on(shortcut);
         activated => { root.focus-search(); }
     }
+    private property <int> menu-asked: MenuCommands.asked;
+    changed menu-asked => {
+        if MenuCommands.command == "search" {
+            root.focus-search();
+        } else if MenuCommands.command == "message" {
+            if root.single-pane { compact-list-pane.act(MenuCommands.argument); }
+            else { desktop-list-pane.act(MenuCommands.argument); }
+        }
+    }
+    private property <int> cursor-row: root.single-pane
+        ? (compact-list-pane.keyboard-focused ? compact-list-pane.keyboard-email-id : -1)
+        : (desktop-list-pane.keyboard-focused ? desktop-list-pane.keyboard-email-id : -1);
+    changed cursor-row => { MenuCommands.cursor-row = root.cursor-row; }
     for shortcut in Shortcuts.switch-pane : KeyBinding {
         keys: shortcut.keys;
         enabled: Shortcuts.on(shortcut);
@@ -276,6 +289,7 @@ export component MailView inherits FocusScope {
         TabsUi.list-near-end = root.list-near-end;
         if root.single-pane && root.compact-page == "message" { root.focus-reader(); }
         else { root.focus-list(false); }
+        MenuCommands.cursor-row = root.cursor-row;
     }
     changed compact-page => {
         // Back at the list, its bars show again.

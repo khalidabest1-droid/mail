@@ -1,0 +1,43 @@
+name: Windows frame probe
+on:
+  push:
+    branches: [tmp/probe-windows-frame]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: .probe
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      # DWM shows its materials as plain colors on a machine without a graphics card. This
+      # undocumented switch asks it for the effects anyway.
+      - name: Ask DWM for its effects without a graphics card
+        shell: pwsh
+        run: |
+          New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' -Force | Out-Null
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' -Name ForceEffectMode -Value 2 -Type DWord
+          Stop-Process -Name dwm -Force
+          Start-Sleep -Seconds 8
+          Get-Process dwm | Select-Object Id, StartTime | Format-Table
+      - shell: pwsh
+        run: |
+          python -m pip install --quiet numpy pillow
+          python .probe/frame_probe.py out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: frame-${{ matrix.os }}
+          path: out
+          retention-days: 5

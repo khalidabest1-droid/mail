@@ -1,13 +1,13 @@
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { CompanyDirectory, DirectoryStatus } from "../company-directory.slint";
 import { DialogBack } from "../dialog-back.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { LineEdit, ToolbarIconButton } from "../components/controls.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
 import { SettingsSelect } from "../components/settings-components.slint";
-import { Icons } from "../look.slint";
+import { Icons, PressSurface } from "../look.slint";
 
 export component CompanyDirectoryDialog inherits Rectangle {
     in property <bool> settings;
@@ -189,14 +189,17 @@ export component CompanyDirectoryDialog inherits Rectangle {
                         color: AppTheme.secondary;
                         font-size: TypeScale.body;
                     }
-                    for row[index] in CompanyDirectory.rows : Rectangle {
+                    for row[index] in CompanyDirectory.rows : PressSurface {
+                        pressed: hit.pressed;
+                        press-x: hit.pressed-x;
+                        press-y: hit.pressed-y;
                         y: index * root.row-height;
                         width: results.visible-width;
                         height: root.row-height - 4px;
                         border-radius: LayoutMetrics.small-radius;
                         background: index == root.highlighted || hit.has-hover ? AppTheme.muted-control-bg : transparent;
                         hit := TouchArea {
-                            mouse-cursor: pointer;
+                            mouse-cursor: ControlMetrics.press-cursor;
                             accessible-role: button;
                             accessible-label: row.name + ", " + row.email + ", " + row.detail;
                             accessible-action-default => { root.highlight(index); }

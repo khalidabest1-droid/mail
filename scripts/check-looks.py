@@ -35,7 +35,7 @@ DEFAULT = LOOKS / "flectar"
 ENTRY = UI / "look.slint"
 # The files that hand a look on, the only ones to import from the library.
 HANDS_ON = {ENTRY, UI / "look-parts.slint", UI / "look-host.slint", UI / "design-system.slint",
-            UI / "typography.slint", UI / "typeface.slint"}
+            UI / "scroll-view.slint", UI / "typography.slint", UI / "typeface.slint"}
 # Each look's icon set, a folder in ui/icons. The default look's names the roles.
 ICON_SETS = {"flectar": "lucide", "windows": "fluent", "material": "material", "apple": "lucide"}
 # A look that draws its set in one weight: a filled role shows its outline

@@ -1,5 +1,5 @@
-import { ScrollView } from "std-widgets.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { ScrollView } from "../scroll-view.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { Button } from "../components/button.slint";
 import { IconButton } from "../components/controls.slint";
@@ -358,7 +358,7 @@ export component ShortcutEditor inherits Rectangle {
                             around-height: recorder.height;
                         }
                         add-hit := TouchArea {
-                            mouse-cursor: root.mode == "recording" || root.full ? default : pointer;
+                            mouse-cursor: root.mode == "recording" || root.full ? default : ControlMetrics.press-cursor;
                             clicked => {
                                 recorder.pointer-activated();
                                 if root.mode != "recording" && !root.full { root.start(); }

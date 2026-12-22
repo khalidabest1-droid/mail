@@ -1,6 +1,7 @@
-import { ListView, HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ListView } from "../scroll-view.slint";
 import { CalendarAgendaRow, CalendarAgendaFilterRow, CalendarEventRow } from "../models.slint";
-import { AppTheme, LayoutMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, TabStripMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { Button } from "button.slint";
 import { ToolbarIconButton } from "controls.slint";
@@ -8,7 +9,7 @@ import { FocusVisibleScope } from "focus-visible-scope.slint";
 import { ScrollFade } from "scroll-fade.slint";
 import { Badge } from "badge.slint";
 import { ListScrollbar } from "hide-on-scroll.slint";
-import { Icons } from "../look.slint";
+import { Icons, PressSurface } from "../look.slint";
 
 export global CalendarAgendaStyle {
     public pure function color(index: int) -> color {
@@ -110,7 +111,7 @@ export component CalendarAgendaFilter inherits Rectangle {
                                     reject
                                 }
                             }
-                            filter-hit := TouchArea { mouse-cursor: pointer; clicked => { filter-keyboard.focus(); filter-keyboard.pointer-activated(); root.toggled(filter.id, !filter.checked); } }
+                            filter-hit := TouchArea { mouse-cursor: ControlMetrics.press-cursor; clicked => { filter-keyboard.focus(); filter-keyboard.pointer-activated(); root.toggled(filter.id, !filter.checked); } }
                         }
                     }
                 }
@@ -210,7 +211,10 @@ export component CalendarAgenda inherits Rectangle {
             vertical-scrollbar-policy: root.overlaid ? always-off : as-needed;
             mouse-drag-pan-enabled: root.compact;
             scrolled => { root.scrolled(); }
-            for slot-index in root.top-slots + root.rows.length + root.bottom-slots: agenda-row := Rectangle {
+            for slot-index in root.top-slots + root.rows.length + root.bottom-slots: agenda-row := PressSurface {
+                pressed: event-hit.pressed;
+                press-x: event-hit.pressed-x;
+                press-y: event-hit.pressed-y;
                 // The agenda's row in this slot. The slots of the room above
                 // and below hold an empty one.
                 property <CalendarAgendaRow> entry: root.rows[slot-index - root.top-slots];
@@ -239,7 +243,7 @@ export component CalendarAgenda inherits Rectangle {
                     padding-right: parent.inset;
                     spacing: 8px;
                     cross-axis-alignment: center;
-                    Text { text: entry.date-label; color: entry.is-today ? AppTheme.accent : AppTheme.heading; font-size: TypeScale.secondary; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                    Text { text: entry.date-label; color: entry.is-today ? AppTheme.accent-text : AppTheme.heading; font-size: TypeScale.secondary; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
                     if entry.is-today: Badge { text: @tr("Today"); tone: "accent"; }
                     Text { text: @tr("{n} event" | "{n} events" % entry.count); color: AppTheme.muted; font-size: TypeScale.caption; }
                 }
@@ -297,7 +301,7 @@ export component CalendarAgenda inherits Rectangle {
                     accessible-role: button;
                     accessible-label: @tr("View details for {}", entry.event.title) + " · " + entry.event.date-label + " · " + entry.time-label + " · " + entry.event.calendar;
                     accessible-action-default => { if entry.kind == "event" { root.event-clicked(entry.event); } }
-                    mouse-cursor: entry.kind == "event" ? MouseCursor.pointer : MouseCursor.default;
+                    mouse-cursor: entry.kind == "event" ? ControlMetrics.press-cursor : MouseCursor.default;
                     clicked => { agenda-keyboard.focus(); agenda-keyboard.pointer-activated(); root.keyboard-key = entry.key; root.event-clicked(entry.event); }
                 }
                 if entry.kind == "now": HorizontalBox {

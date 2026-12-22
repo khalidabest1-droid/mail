@@ -1,6 +1,11 @@
-# The accent menu of a held key on macOS
+# The vendored winit
 
-On macOS, holding a letter key opens a menu of its accented letters, such as ü
+The vendored winit differs from the published one on macOS alone: in the
+accent menu of a held key, and in where the window buttons sit.
+
+## The accent menu of a held key
+
+Holding a letter key opens a menu of its accented letters, such as ü
 for u. In Flectar Mail the menu never opened: holding u typed uuuu, and ü could
 only be typed with a dead key such as Option-U.
 
@@ -13,7 +18,7 @@ without calling the view back, and gives the picked letter to
 outside any key event when it is clicked. winit sent those keys to the
 application anyway and dropped such text.
 
-Upstream:
+Upstream has these changes for it:
 
 - [winit#4748](https://github.com/rust-windowing/winit/pull/4748) (main)
   reports the cursor and delivers text sent outside a key event, which fixes
@@ -28,10 +33,23 @@ Upstream:
 - [winit#4903](https://github.com/rust-windowing/winit/pull/4903), stacked on
   #4748 and #4785, keeps the menu's keys from the application.
 
+## The window buttons
+
+The integrated window frame has the application's own toolbars at the top of
+the window, with AppKit's window buttons over them, in the middle of the top
+row as in Finder and Mail. An application can't move the buttons there itself:
+AppKit puts them back whenever it lays the title bar out, and the ×, − and +
+they show under the pointer stay where they were. AppKit centres them in the
+title bar, though, and an empty toolbar in the unified style makes that as
+high as the row, 52pt.
+
+[winit#3960](https://github.com/rust-windowing/winit/pull/3960) (main) adds
+that to winit as `with_unified_titlebar` and `set_unified_titlebar`.
+
 ## Sources and adaptation
 
 `crates/winit` is the published 0.30.13 archive, revision
-`e9809ef54b18499bb4f2cac945719ecc2a61061b`, plus three patches.
+`e9809ef54b18499bb4f2cac945719ecc2a61061b`, plus four patches.
 
 `0001-dependency-scanner.patch` lists four dependencies that `cargo machete`
 can't see used: `cfg_aliases`, which only the build script imports, and `ndk`,
@@ -57,7 +75,16 @@ handling of winit#4903 to 0.30:
   hold. Keys pressed with Cmd are always sent, since AppKit calls nothing back
   for Cmd shortcuts either.
 
-Slint's winit backend gives the text and handles `Ime::DeleteSurrounding`
+`0004-macos-unified-titlebar.patch` brings winit#3960 to 0.30, with two
+additions:
+
+- The toolbar shows icons only. By default it keeps room for a label under
+  each item, which makes the title bar 66pt high.
+- In full screen the toolbar hides and shows with the menu bar, through
+  `NSApplicationPresentationAutoHideToolbar`. Without it the empty bar stays
+  over the top of the content.
+
+For patch 0003, Slint's winit backend gives the text and handles `Ime::DeleteSurrounding`
 (`patches/slint-winit/0012-macos-surrounding-text-for-the-input-method.patch`).
 
 `Cargo.toml.orig` is kept unchanged for provenance. The standalone lockfile is
@@ -75,8 +102,13 @@ checks that the root, Android and OpenHarmony workspaces patch the crate and
 that their lockfiles resolve it locally.
 
 When a winit release that Slint uses has winit#4748, winit#4785 and winit#4903,
-and Slint gives winit the surrounding text, remove the vendored crate, this
-directory, the three manifest patches, the root workspace exclusion, the `.gitignore` and `.gitattributes` entries, the
-verifier, its CI step, its paragraph in `THIRD_PARTY_NOTICES.md` and Slint
-winit patch 0012. Then update the three lockfiles and
+and Slint gives winit the surrounding text, patches 0002 and 0003 can go, with
+Slint winit patch 0012. Patch 0004 can go once such a release has winit#3960
+and both additions, or once `src/window_chrome/macos.rs` makes them itself on
+the window's toolbar and delegate.
+
+After the last of them, remove the vendored crate, this directory, the three
+manifest patches, the root workspace exclusion, the `.gitignore` and
+`.gitattributes` entries, the verifier, its CI step and its paragraph in
+`THIRD_PARTY_NOTICES.md`. Then update the three lockfiles and
 `packaging/flatpak/cargo-sources.json`.

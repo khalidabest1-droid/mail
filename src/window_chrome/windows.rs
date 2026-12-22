@@ -51,6 +51,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_SETTINGCHANGE,
     WM_SYSCOMMAND, WM_WINDOWPOSCHANGING, WS_CAPTION,
 };
+#[cfg(system_material)]
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_SYSCOLORCHANGE;
 
 /// Window class that identifies the main window during creation.
 const CLASS_NAME: &str = "FlectarMailWindow";
@@ -314,11 +316,11 @@ unsafe extern "system" fn subclass_proc(
     let result = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
     // winit sets the window's material as it handles the first of these and
     // its dark mode as it handles the second, so the look's come after. The
-    // second also tells of a contrast theme.
+    // second also tells of a contrast theme, and the third of its colors.
     #[cfg(system_material)]
     if message == WM_CREATE {
         crate::look::windows::window_created(hwnd);
-    } else if message == WM_SETTINGCHANGE {
+    } else if message == WM_SETTINGCHANGE || message == WM_SYSCOLORCHANGE {
         crate::look::windows::settings_changed(hwnd);
     }
     result

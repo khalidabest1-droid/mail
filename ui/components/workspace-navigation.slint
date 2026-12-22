@@ -1,7 +1,7 @@
 import { VerticalBox } from "std-widgets.slint";
 import { TypeScale } from "../typography.slint";
 import { ActionTooltip, ActionTooltipSource } from "tooltip-bubble.slint";
-import { AppTheme, LayoutMetrics, MotionSettings, RailMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, MotionSettings, RailMetrics, TabStripMetrics } from "../design-system.slint";
 import { IconButton } from "controls.slint";
 import { WindowChrome, WindowDragArea } from "../window-chrome.slint";
 import { MailProfileRow } from "../models.slint";
@@ -172,12 +172,15 @@ component CompactProductNavItem inherits CompactNavItemFace {
     callback clicked;
 
     hovered: nav-hit.has-hover;
+    pressed: nav-hit.pressed;
+    press-x: nav-hit.pressed-x;
+    press-y: nav-hit.pressed-y;
 
     // Make the complete navigation item interactive, including the space
     // around its indicator and label.
     nav-hit := TouchArea {
         enabled: root.interactive;
-        mouse-cursor: pointer;
+        mouse-cursor: ControlMetrics.press-cursor;
         accessible-role: button;
         accessible-enabled: root.interactive;
         accessible-label: root.label;
@@ -399,7 +402,7 @@ component TabItem inherits Rectangle {
             text: root.title;
             color: root.entry.active || root.hovered ? root.title-color : root.text-color;
             font-size: TypeScale.secondary;
-            font-weight: TabStripMetrics.bold-active-label ? (root.entry.active ? 600 : 400) : 500;
+            font-weight: TabStripMetrics.bold-active-label && root.entry.active ? 600 : TabStripMetrics.label-weight;
             vertical-alignment: center;
             overflow: elide;
             accessible-role: none;
@@ -420,7 +423,7 @@ component TabItem inherits Rectangle {
             property <int> pressed-id: -1;
             // A middle press here closes the tab when released over it.
             property <bool> middle-pressed;
-            mouse-cursor: pointer;
+            mouse-cursor: ControlMetrics.press-cursor;
             accessible-role: tab;
             accessible-label: root.title;
             accessible-item-selectable: true;
@@ -482,7 +485,7 @@ component TabItem inherits Rectangle {
             // Inside the tab's hit area, so pointing at it keeps the tab hovered.
             // It stands at the tab's end, or in a look that says so at its
             // start.
-            if root.labelled && (TabStripMetrics.close-always-shown || root.entry.active || root.hovered) : Rectangle {
+            if root.labelled && (TabStripMetrics.close-always-shown || (TabStripMetrics.close-on-active && root.entry.active) || root.hovered) : Rectangle {
                 x: TabStripMetrics.close-at-start ? root.offset + TabStripMetrics.close-inset
                     : root.offset + parent.width - (TabStripMetrics.close-width + TabStripMetrics.close-inset);
                 y: TabMetrics.middle(parent.height) - self.height / 2;
@@ -502,7 +505,7 @@ component TabItem inherits Rectangle {
                     accessible-role: none;
                 }
                 close-hit := TouchArea {
-                    mouse-cursor: pointer;
+                    mouse-cursor: ControlMetrics.press-cursor;
                     accessible-role: button;
                     accessible-label: @tr("Close tab");
                     accessible-action-default => { TabsUi.close(root.entry.id); }
@@ -594,7 +597,7 @@ component NewTabButton inherits Rectangle {
         }
     }
     hit := TouchArea {
-        mouse-cursor: pointer;
+        mouse-cursor: ControlMetrics.press-cursor;
         accessible-role: button;
         accessible-label: @tr("New tab");
         accessible-action-default => { TabsUi.create(); }
@@ -648,9 +651,12 @@ export component WindowTopBar inherits TabStripSurface {
     // The pill follows the leading window controls, and the tabs the pill.
     private property <length> pill-x: max(8px, WindowChrome.leading-width);
     // The first tab stands 8px from the pill, about the pill's own inset from
-    // the bar's edges; its foot curves out below the pill's end. Tabs start
-    // and end on whole pixels, so their borders stay sharp.
-    private property <length> tabs-x: ((profile-pill.x + profile-pill.width) / 1px).ceil() * 1px + 8px;
+    // the bar's edges; its foot curves out below the pill's end. Beside a
+    // sidebar that reaches the window's top it stands as far from that. Tabs
+    // start and end on whole pixels, so their borders stay sharp.
+    private property <length> tabs-x: ((TabStripMetrics.beside-sidebar
+        ? max(profile-pill.x + profile-pill.width, TabStripMetrics.sidebar-end)
+        : profile-pill.x + profile-pill.width) / 1px).ceil() * 1px + 8px;
     private property <length> trailing: WindowChrome.trailing-width + 8px;
     private property <int> count: TabsUi.rows.length;
     // Tabs share the room up to the new-tab button. In the integrated frame
@@ -704,6 +710,9 @@ export component WindowTopBar inherits TabStripSurface {
         x: root.pill-x;
         y: TabMetrics.middle(parent.height) - self.height / 2;
         height: TabStripMetrics.profile-height;
+        // A sidebar that reaches the window's top has the pill inside it.
+        widest: TabStripMetrics.beside-sidebar && TabStripMetrics.sidebar-end > 0px
+            ? min(168px, LayoutMetrics.sidebar-width - root.pill-x - 10px) : 168px;
         active: root.active-profile;
         account-count: root.account-count;
         choose(id) => { root.choose-profile(id); }

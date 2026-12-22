@@ -1,10 +1,11 @@
-import { HorizontalBox, ScrollView } from "std-widgets.slint";
+import { HorizontalBox } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { ComposeAttachment, ComposeLink } from "../models.slint";
 import { Button } from "button.slint";
 import { IconButton, LineEdit, Switch, TextEdit } from "controls.slint";
 import { TypeScale } from "../typography.slint";
 import { InstalledFonts } from "font-picker.slint";
-import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { FocusVisibleScope } from "focus-visible-scope.slint";
 import { SettingsSelect } from "settings-components.slint";
 import { TranslationWords } from "../translation.slint";
@@ -297,7 +298,7 @@ component ColorPicker inherits Rectangle {
                     accessible-item-index: 0;
                     accessible-action-default => { root.choose("none"); }
                     clicked => { root.choose("none"); }
-                    mouse-cursor: pointer;
+                    mouse-cursor: ControlMetrics.press-cursor;
                 }
             }
 
@@ -334,7 +335,7 @@ component ColorPicker inherits Rectangle {
                     accessible-item-index: index + 1;
                     accessible-action-default => { root.choose(swatch.value); }
                     clicked => { root.choose(swatch.value); }
-                    mouse-cursor: pointer;
+                    mouse-cursor: ControlMetrics.press-cursor;
                 }
             }
         }
@@ -390,7 +391,7 @@ component BarButton inherits Rectangle {
         }
     }
     area := TouchArea {
-        mouse-cursor: pointer;
+        mouse-cursor: ControlMetrics.press-cursor;
         // Like ToolbarButton, it leaves the focus in the message.
         clicked => { keyboard.pointer-activated(); root.clicked(); }
     }
@@ -727,6 +728,8 @@ export component ComposerToolbar inherits Rectangle {
 
                 paragraph-menu := PopupMenu {
                     label: @tr("Paragraph style");
+                    // The indents line up with the styles above them.
+                    inset: true;
                     entries: [
                         { id: "heading:0", title: @tr("Normal text"), shortcut: KeyboardKeys.text(@keys(Control + Alt + Digit0)), checkable: true, checked: root.active-heading == 0 },
                         { id: "heading:1", title: @tr("Heading 1"), shortcut: KeyboardKeys.text(@keys(Control + Alt + Digit1)), checkable: true, checked: root.active-heading == 1 },
@@ -1052,7 +1055,7 @@ export component ComposerAttachments inherits Rectangle {
                         height: 36px + root.chip-growth;
                         border-radius: LayoutMetrics.corner-base * 0.7;
                         border-width: 1px;
-                        border-color: link.failed ? #d73a4966 : root.subtle-border-color;
+                        border-color: link.failed ? AppTheme.destructive-text.with-alpha(0.4) : root.subtle-border-color;
                         background: root.background-color;
 
                         Image {
@@ -1061,7 +1064,7 @@ export component ComposerAttachments inherits Rectangle {
                             width: LayoutMetrics.icon-size;
                             height: LayoutMetrics.icon-size;
                             source: Icons.link;
-                            colorize: link.failed ? #d73a49 : root.accent-color;
+                            colorize: link.failed ? AppTheme.destructive-text : root.accent-color;
                             image-fit: contain;
                             accessible-role: none;
                         }
@@ -1084,7 +1087,7 @@ export component ComposerAttachments inherits Rectangle {
                             width: parent.width - 64px;
                             height: max(13px, self.preferred-height);
                             text: link.detail;
-                            color: link.failed ? #d73a49 : root.muted-color;
+                            color: link.failed ? AppTheme.destructive-text : root.muted-color;
                             font-size: TypeScale.caption;
                             overflow: elide;
                         }
@@ -1113,14 +1116,14 @@ export component ComposerNotice inherits Rectangle {
 
             visible: root.notice != "";
             height: root.notice == "" ? 0px : 24px;
-            background: root.notice-is-error ? #d73a4920 : root.accent-background;
+            background: root.notice-is-error ? AppTheme.destructive-text.with-alpha(0.125) : root.accent-background;
 
             Text {
                 x: 14px;
                 width: parent.width - 28px;
                 height: parent.height;
                 text: root.notice;
-                color: root.notice-is-error ? #d73a49 : root.accent-color;
+                color: root.notice-is-error ? AppTheme.destructive-text : AppTheme.accent-text;
                 font-size: TypeScale.caption;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -2022,7 +2025,7 @@ export component TranslateEditor inherits Rectangle {
     in property <color> frame-border-color;
     in property <color> muted-color;
     in property <color> title-color;
-    in property <color> error-color: #d04a43;
+    in property <color> error-color: AppTheme.destructive-text;
     callback cancel();
     callback apply(int);
 
