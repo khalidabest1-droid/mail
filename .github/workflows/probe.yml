@@ -1,4 +1,4 @@
-name: Toolbar probe
+name: Mac parts probe
 on:
   push:
     branches: [tmp/probe-mac-windows]
@@ -21,5 +21,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: zoom-${{ matrix.os }}
+          name: tips-${{ matrix.os }}
           path: out
