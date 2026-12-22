@@ -29,8 +29,19 @@ fn one(n: usize) -> usize { std::hint::black_box(n) + 1 }
 fn two(n: usize) -> usize { std::hint::black_box(n) + 2 }
 #[inline(never)]
 fn three(n: usize) -> usize { std::hint::black_box(n) + 3 }
+#[unsafe(no_mangle)]
+fn flectar_used_code_start(n: usize) -> usize { std::hint::black_box(n) + 4 }
+#[unsafe(no_mangle)]
+fn flectar_used_code_end(n: usize) -> usize { std::hint::black_box(n) + 5 }
 fn main() {
-    for (name, function) in [("one", one as fn(usize) -> usize), ("two", two), ("three", three)] {
+    let functions: [(&str, fn(usize) -> usize); 5] = [
+        ("one", one),
+        ("two", two),
+        ("three", three),
+        ("start", flectar_used_code_start),
+        ("end", flectar_used_code_end),
+    ];
+    for (name, function) in functions {
         println!("{name} {}", function as *const () as usize + function(0) * 0);
     }
 }
@@ -78,6 +89,11 @@ class NameTests(unittest.TestCase):
         used = [link_in_order.stable_name(name) for name in (init(12), init(114), "_RNvC3app5other3")]
         self.assertEqual(link_in_order.in_order(names, used), ([init(12), init(113)], 1))
 
+    def test_the_app_has_the_functions_around_them(self):
+        source = (SCRIPT.parent.parent / "src/used_code.rs").read_text()
+        for mark in (link_in_order.START, link_in_order.END):
+            self.assertIn(f"fn {mark}()", source)
+
     def test_the_list_holds_the_functions_of_the_app_that_ran(self):
         with tempfile.TemporaryDirectory() as directory:
             launch, mail = Path(directory, "launch"), Path(directory, "mail")
@@ -119,11 +135,12 @@ class LinkTests(unittest.TestCase):
 
     def test_the_used_functions_are_linked_in_the_order_of_the_list(self):
         usual, names = self.build()
-        wanted = usual[::-1]
+        used = [word for word in usual[::-1] if word not in ("start", "end")]
         self.used.write_text(
-            "\n".join(link_in_order.stable_name(name) for word in wanted for name in names if name.endswith(word))
+            "\n".join(link_in_order.stable_name(name) for word in used for name in names if name.endswith(word))
         )
         self.assertEqual(len(self.used.read_text().split()), 3)
+        wanted = ["start", *used, "end"]
         self.assertEqual(self.build("-C", f"linker={self.script}")[0], wanted)
         # Stripped, as the packages have it.
         self.assertEqual(self.build("-C", f"linker={self.script}", "-C", "strip=symbols"), (wanted, []))

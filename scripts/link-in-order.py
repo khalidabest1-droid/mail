@@ -5,7 +5,8 @@ Linux reads a program from the disk and maps it into memory in pieces of
 64 KiB and more. A launch and everyday mail run about a sixth of the app's
 code, but linkers leave functions in the order of their crates, so nearly every
 piece holds some of it. Next to each other, the same functions fill a quarter
-of the pieces, and most of the program stays on the disk.
+of the pieces, and most of the program stays on the disk. The app can then ask
+for all of them as it starts (`src/used_code.rs`).
 
 The Linux packages link the app with this script:
 
@@ -37,6 +38,8 @@ import tempfile
 from pathlib import Path
 
 USED_FUNCTIONS = Path(__file__).resolve().parent.parent / "packaging/linux/used-functions.txt"
+# Between these two the app reads its code ahead.
+START, END = "flectar_used_code_start", "flectar_used_code_end"
 SHT_SYMTAB = 2
 STT_FUNC = 2
 
@@ -118,7 +121,7 @@ def link(arguments):
         used = USED_FUNCTIONS.read_text().split()
         front, found = in_order(functions(named), used)
         named.unlink()
-        listing.write_text("\n".join(front))
+        listing.write_text("\n".join([START, *front, END]))
         print(f"link-in-order: this build has {found} of the {len(used)} listed functions", file=sys.stderr)
         if found < len(used) / 2 and os.environ.get("GITHUB_ACTIONS"):
             print(f"link-in-order: {USED_FUNCTIONS} is out of date, make a new list", file=sys.stderr)

@@ -209,6 +209,8 @@ mod ui_message;
 mod undo;
 mod unsubscribe;
 mod updates;
+#[cfg(linux_desktop)]
+mod used_code;
 mod when_picker;
 mod whole_list;
 mod window_chrome;
@@ -2117,6 +2119,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let benchmark_disable_background =
         std::env::var("FLECTAR_BENCHMARK_DISABLE_SYNC").as_deref() == Ok("1");
     normalize_appimage_environment();
+    #[cfg(linux_desktop)]
+    used_code::read_ahead();
     // Overlaps the system's font lookups with the rest of startup.
     han_fallback::warm_up();
     // Before any connection: those that follow the system's proxy settings
