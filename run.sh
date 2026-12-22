@@ -11,7 +11,7 @@ vtool -set-build-version macos 14.0 26.2 -replace -output "$app/Contents/MacOS/P
 printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Probe</string><key>CFBundleIdentifier</key><string>test.window.tips</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe</string></dict></plist>' > "$app/Contents/Info.plist"
 codesign -f -s - "$app" 2>/dev/null
 "$app/Contents/MacOS/Probe" > out/log.txt 2>&1 & pid=$!
-for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+for _ in $(seq 170); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 kill $pid 2>/dev/null; cat out/log.txt
 # The two answers still missing from the earlier runs.
 rm -rf sdk26.2 probe

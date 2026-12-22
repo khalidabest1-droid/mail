@@ -16,11 +16,19 @@ func shot(_ name: String, _ r: CGRect) {
     p.arguments = ["-x", "-t", "png", "-R", "\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))", "out/\(name).png"]
     try? p.run(); p.waitUntilExit()
 }
+/// The same without holding up the program that is being photographed.
+@MainActor func shotBeside(_ name: String, _ r: CGRect) async {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    p.arguments = ["-x", "-t", "png", "-R", "\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))", "out/\(name).png"]
+    try? p.run(); while p.isRunning { await pause(8) }
+}
+final class Nothing: NSObject { @objc func nothing(_ sender: Any?) {} }
+let nothing = Nothing()
 @MainActor func tip() -> NSWindow? { NSApp.windows.first { String(describing: type(of: $0)).contains("ToolTip") && $0.isVisible && $0.alphaValue > 0 } }
 
 /// Follows the tooltip's window and says when it comes and goes.
 @MainActor final class Watch {
-    var start = 0.0, was = "", full = false
+    var start = 0.0, was = "", full = false, alpha: CGFloat = 1
     var timer: Timer?
     func begin(_ what: String) {
         start = now(); was = tip() == nil ? "" : "there"; full = false
@@ -36,6 +44,8 @@ func shot(_ name: String, _ r: CGRect) {
             print(String(format: "    %5.0f ms %@", now() - start, w == nil ? "gone" : "shown \(is_) alpha \(w!.alphaValue) pointer \(NSEvent.mouseLocation)"))
             full = false
         }
+        if let w, alpha >= 1, w.alphaValue < 1 { print(String(format: "    %5.0f ms begins to fade", now() - start)) }
+        alpha = w?.alphaValue ?? 1
         if let w, !full, w.alphaValue >= 1 { print(String(format: "    %5.0f ms fully there", now() - start)); full = true }
         was = is_
     }
@@ -65,11 +75,15 @@ final class Rows: NSView {
     let bar = s.verticalScroller!
     func say(_ when: String) { print("  \(name) \(when): style \(bar.scrollerStyle.rawValue) scroller \(bar.frame) knob \(bar.rect(for: .knob)) slot \(bar.rect(for: .knobSlot)) flashed") }
     say("scrolled"); shot("\(name)-0-scrolled", on)
-    // Onto the bar.
-    for _ in 0..<2 { wheel(-10); await pause(20) }
-    move(CGPoint(x: on.maxX - 5, y: on.midY)); let began = now()
-    for i in 1...3 { await pause(60); shot("\(name)-\(i)-on-it", on); print(String(format: "    shot %d at %.0f ms", i, now() - began)) }
-    await pause(500); shot("\(name)-4-wide", on); say("wide")
+    // Onto the bar as a hand goes there, step by step, while it still shows.
+    for _ in 0..<3 { wheel(-10); await pause(20) }
+    for i in 0...14 { move(CGPoint(x: on.midX + (on.maxX - 7 - on.midX) * CGFloat(i) / 14, y: on.midY)); await pause(10) }
+    let began = now()
+    let hand = Task { @MainActor in for i in 0..<70 { move(CGPoint(x: on.maxX - 7, y: on.midY + CGFloat(i % 2))); await pause(20) } }
+    for i in 1...3 { await shotBeside("\(name)-\(i)-on-it", on); print(String(format: "    shot %d at %.0f ms", i, now() - began)) }
+    await pause(500); await shotBeside("\(name)-4-wide", on); say("wide")
+    _ = await hand.value
+    await pause(1200); await shotBeside("\(name)-5-resting-on-it", on)
     s.removeFromSuperview()
     move(CGPoint(x: on.midX, y: on.midY)); await pause(200)
 }
@@ -111,6 +125,11 @@ Task { @MainActor in
         watch.begin("onto the long one"); move(at(buttons[3])); await pause(2400)
         shot("tip-\(mode)-long", r)
         if let t = tip() { print("    long \(text(t.frame))") }
+        watch.begin("off the button"); move(away); await pause(1800)
+        move(at(buttons[0])); await pause(2200)
+        watch.begin("a small move on the same button"); let near = at(buttons[0]); move(CGPoint(x: near.x + 5, y: near.y + 3)); await pause(900)
+        if !dark { watch.begin("left alone on the button"); await pause(14_000) }
+        move(away); await pause(1500); move(at(buttons[3])); await pause(2200)
         watch.begin("a press takes it away"); let p = at(buttons[3])
         for t in [CGEventType.leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); await pause(50) }
         await pause(1500)
@@ -134,7 +153,7 @@ Task { @MainActor in
         print("== menu, \(mode)")
         let m = NSMenu(); m.autoenablesItems = false
         func add(_ t: String, _ key: String = "", on: Bool = true, checked: Bool = false, symbol: String? = nil, below: Bool = false) {
-            let i = NSMenuItem(title: t, action: #selector(NSApplication.terminate(_:)), keyEquivalent: key)
+            let i = NSMenuItem(title: t, action: #selector(Nothing.nothing(_:)), keyEquivalent: key); i.target = nothing
             i.isEnabled = on; i.state = checked ? .on : .off
             if let symbol { i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
             if below { let s = NSMenu(); s.addItem(withTitle: "Inbox", action: nil, keyEquivalent: ""); i.submenu = s; i.action = nil }
