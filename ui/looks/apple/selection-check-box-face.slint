@@ -15,6 +15,9 @@ export component SelectionCheckBoxFace inherits Rectangle {
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
 
     private property <bool> marked: root.checked || root.indeterminate;
@@ -40,7 +43,7 @@ export component SelectionCheckBoxFace inherits Rectangle {
         border-radius: root.avatar-overlay ? self.width / 2 : LayoutMetrics.small-radius;
         border-width: root.avatar-overlay && !root.marked ? 1.5px : 0px;
         border-color: Apple.gray2;
-        background: root.marked ? (root.pressed ? AppTheme.accent-pressed : AppTheme.accent)
+        background: root.marked ? (root.pressed ? Apple.control-accent-pressed : Apple.control-accent)
             : root.avatar-overlay ? transparent
             : root.pressed ? Apple.gray3 : Apple.track;
 
@@ -48,7 +51,7 @@ export component SelectionCheckBoxFace inherits Rectangle {
             visible: root.checked && !root.indeterminate;
             width: parent.width;
             height: parent.height;
-            ink: Apple.on-accent;
+            ink: Apple.on-control-accent;
         }
 
         // Partly checked: a dash.
@@ -59,7 +62,7 @@ export component SelectionCheckBoxFace inherits Rectangle {
             width: parent.width / 2;
             height: 2px;
             border-radius: self.height / 2;
-            background: Apple.on-accent;
+            background: Apple.on-control-accent;
         }
     }
 

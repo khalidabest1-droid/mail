@@ -1,7 +1,7 @@
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
-import { Icons, PopoverSurface } from "../look.slint";
+import { Icons, PopoverSurface, PressSurface } from "../look.slint";
 
 // One entry of a menu the app draws (docs/design-system.md, Menus).
 export struct PopupMenuEntry {
@@ -55,6 +55,8 @@ component PopupMenuRow {
     in property <bool> compact;
     in property <bool> inset;
     in property <bool> check-column;
+    // The row that leads back from a submenu, whose arrow every look shows.
+    in property <bool> back;
     // What screen readers call the row, its title and its detail unless it
     // says otherwise.
     in property <string> accessible-name: root.entry.detail == "" ? root.entry.title
@@ -64,7 +66,8 @@ component PopupMenuRow {
 
     private property <length> row-height: root.compact ? LayoutMetrics.touch-target : LayoutMetrics.small-control-height;
     private property <length> line-room: root.line-above ? 9px : 0px;
-    private property <bool> has-icon: root.entry.icon.width > 0;
+    // A look can leave the icons out of a pointer layout's menus.
+    private property <bool> has-icon: (ControlMetrics.menu-icons || root.compact || root.back) && root.entry.icon.width > 0;
     private property <bool> has-dot: root.entry.dot.alpha > 0;
     // Checks and icons sit in a column before the titles, as shadcn's
     // DropdownMenu has them, and `inset` lines plain titles up with them.
@@ -92,7 +95,10 @@ component PopupMenuRow {
         background: AppTheme.control-edge;
     }
 
-    face := Rectangle {
+    face := PressSurface {
+        pressed: entry-hit.pressed;
+        press-x: entry-hit.pressed-x;
+        press-y: entry-hit.pressed-y;
         y: root.line-room;
         width: root.width;
         height: root.row-height;
@@ -181,7 +187,7 @@ component PopupMenuRow {
             accessible-role: none;
         }
 
-        TouchArea {
+        entry-hit := TouchArea {
             enabled: !root.entry.disabled;
             accessible-role: button;
             accessible-label: root.accessible-name;
@@ -569,6 +575,7 @@ export component PopupMenu {
                         }
                         if root.page != "" : PopupMenuRow {
                             entry: { title: root.page-title, icon: Icons.chevron-left };
+                            back: true;
                             shown: true;
                             compact: root.compact;
                             check-column: root.check-column;

@@ -78,6 +78,8 @@ export component MenuButton inherits Rectangle {
         enabled: root.enabled;
         hovered: area.has-hover && root.enabled;
         pressed: area.pressed;
+        press-x: area.pressed-x;
+        press-y: area.pressed-y;
         focus-visible: keyboard.focus-visible;
         open: root.open;
     }
@@ -106,7 +108,7 @@ export component MenuButton inherits Rectangle {
 
     area := TouchArea {
         enabled: root.enabled;
-        mouse-cursor: pointer;
+        mouse-cursor: ControlMetrics.press-cursor;
         clicked => {
             keyboard.focus();
             keyboard.pointer-activated();

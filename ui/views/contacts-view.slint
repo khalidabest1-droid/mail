@@ -1,5 +1,6 @@
 import { InfiniteScrollController } from "../components/infinite-scroll-controller.slint";
-import { HorizontalBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ListView, ScrollView } from "../scroll-view.slint";
 import { ContactSidebarRow, ContactSidebarRowKind, ContactRow, ContactSyncState, ContactValueRow } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
@@ -8,7 +9,7 @@ import { FloatingActionButton, LineEdit, TextEdit, ToolbarIconButton } from "../
 import { SidebarGroupLabel, SidebarItem, SidebarSectionHeader } from "../components/sidebar-controls.slint";
 import { SidebarStyle } from "../components/sidebar-row.slint";
 import { TypeScale } from "../typography.slint";
-import { AppTheme, LayoutMetrics, MailIconPalette, RailMetrics, SettingsIconPalette, SidebarMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, MailIconPalette, MailListMetrics, RailMetrics, ReaderMetrics, SettingsIconPalette, SidebarMetrics, TabStripMetrics, ToolbarMetrics } from "../design-system.slint";
 import { ContactImport } from "../contact-import.slint";
 import { CompanyDirectory } from "../company-directory.slint";
 import { ScrollFade } from "../components/scroll-fade.slint";
@@ -18,7 +19,7 @@ import { WindowChrome, WindowControlsClearance } from "../window-chrome.slint";
 import { PopupMenu } from "../components/popup-menu.slint";
 import { HideOnScroll, ListScrollbar, SlidingBars } from "../components/hide-on-scroll.slint";
 import { PullRefresh, PullToRefresh } from "../components/pull-to-refresh.slint";
-import { Icons } from "../look.slint";
+import { Icons, PressSurface } from "../look.slint";
 
 component FieldLabel inherits Text {
     in property <string> label;
@@ -337,8 +338,9 @@ export component ContactsView inherits Rectangle {
                         x: contact-nav-scroll.x;
                         y: contact-nav-scroll.y;
                         width: contact-nav-scroll.visible-width;
-                        // No fade to a color where a look's own layer shows in the pane.
-                        height: TabStripMetrics.layered ? 0px : contact-nav-scroll.visible-height;
+                        // No fade to a color where what is behind the
+                        // workspaces shows in the pane.
+                        height: SidebarMetrics.see-through ? 0px : contact-nav-scroll.visible-height;
                         surface-color: root.sidebar-bg;
                         content-y: contact-nav-scroll.content-y;
                         content-height: contact-nav-scroll.content-height;
@@ -376,6 +378,8 @@ export component ContactsView inherits Rectangle {
                         y: (parent.height - self.height) / 2;
                         width: parent.width - 2 * self.x;
                         show-leading: !root.compact;
+                        grouped: !root.compact;
+                        refresh-joined: !root.compact;
                         leading-icon: root.sidebar-collapsed
                             ? Icons.sidebar-expand
                             : Icons.sidebar-collapse;
@@ -406,6 +410,9 @@ export component ContactsView inherits Rectangle {
                             height: LayoutMetrics.control-height;
 
                             ToolbarIconButton {
+                                grouped: !root.compact;
+                                joined-after: !root.pull-refreshes;
+                                group-spacing: ToolbarMetrics.spacing;
                                 icon: Icons.kebab-horizontal;
                                 icon-color: AppTheme.secondary;
                                 hover-background: AppTheme.muted-control-bg;
@@ -510,13 +517,18 @@ export component ContactsView inherits Rectangle {
                                 height: (index == 0 ? root.bars-room : 0px) + contact-row.height
                                     + (index == root.contacts.length - 1 ? root.navigation-height : 0px);
 
-                            contact-row := Rectangle {
+                            contact-row := PressSurface {
+                                pressed: row-hit.pressed;
+                                press-x: row-hit.pressed-x;
+                                press-y: row-hit.pressed-y;
                                 x: LayoutMetrics.list-row-inset;
                                 y: index == 0 ? root.bars-room : 0px;
                                 width: max(0px, contact-list.visible-width - 2 * LayoutMetrics.list-row-inset);
                                 height: contact-lines.y + contact-lines.height + 9px;
-                                border-radius: LayoutMetrics.small-radius;
-                                background: contact.selected ? root.selected-row
+                                border-radius: MailListMetrics.round-rows ? LayoutMetrics.container-radius : LayoutMetrics.small-radius;
+                                // The chosen row is the mail list's, with the inks a look gives
+                                // what stands on it.
+                                background: contact.selected ? (MailListMetrics.accent-selection && !root.compact ? MailListMetrics.selected-fill : root.selected-row)
                                     : TabStripMetrics.layered ? transparent : root.surface;
 
                                 Avatar {
@@ -543,7 +555,7 @@ export component ContactsView inherits Rectangle {
                                         width: max(0px, parent.width - 28px);
                                         height: max(22px, self.preferred-height);
                                         text: contact.name == "" ? contact.email : contact.name;
-                                        color: root.heading;
+                                        color: MailListMetrics.accent-selection && !root.compact && contact.selected ? MailListMetrics.selected-ink : root.heading;
                                         font-size: TypeScale.body-large;
                                         font-weight: contact.selected ? 700 : 500;
                                         overflow: elide;
@@ -556,7 +568,7 @@ export component ContactsView inherits Rectangle {
                                         width: 15px;
                                         height: 15px;
                                         source: Icons.star-filled;
-                                        colorize: root.accent;
+                                        colorize: MailListMetrics.accent-selection && !root.compact && contact.selected ? MailListMetrics.selected-ink : root.accent;
                                         image-fit: contain;
                                         accessible-role: none;
                                     }
@@ -566,7 +578,7 @@ export component ContactsView inherits Rectangle {
                                         width: parent.width;
                                         height: max(20px, self.preferred-height);
                                         text: contact.email != "" ? contact.email : contact.source != "" ? contact.source : @tr("Local contacts");
-                                        color: root.body-text;
+                                        color: MailListMetrics.accent-selection && !root.compact && contact.selected ? MailListMetrics.selected-ink : root.body-text;
                                         font-size: TypeScale.secondary;
                                         overflow: elide;
                                         vertical-alignment: center;
@@ -578,14 +590,14 @@ export component ContactsView inherits Rectangle {
                                         height: max(18px, self.preferred-height);
                                         text: contact.suggested ? @tr("Suggested from mail")
                                             : contact.detail != "" ? contact.detail : contact.last_contacted;
-                                        color: root.muted-text;
+                                        color: MailListMetrics.accent-selection && !root.compact && contact.selected ? MailListMetrics.selected-soft-ink : root.muted-text;
                                         font-size: TypeScale.caption;
                                         overflow: elide;
                                         vertical-alignment: center;
                                     }
                                 }
 
-                                TouchArea {
+                                row-hit := TouchArea {
                                     accessible-role: button;
                                     accessible-label: @tr("Open {}", contact.name == "" ? contact.email : contact.name);
                                     accessible-id: "contact-row-" + contact.id;
@@ -593,7 +605,7 @@ export component ContactsView inherits Rectangle {
                                         root.detail-page-visible = true;
                                         root.select-contact(contact.id);
                                     }
-                                    mouse-cursor: pointer;
+                                    mouse-cursor: ControlMetrics.press-cursor;
                                 }
                             }
                             }
@@ -707,10 +719,11 @@ export component ContactsView inherits Rectangle {
             max-width: root.detail-visible ? root.available-width : 0px;
             horizontal-stretch: root.detail-visible ? 1 : 0;
             // The raised canvas frames a contact; under the tab strip an empty
-            // detail shares the list's surface instead.
+            // detail shares the list's surface instead, and so does any detail
+            // in a look whose toolbars float over a plain canvas.
             // A look's own layer shows in the whole of it.
             background: TabStripMetrics.layered ? transparent
-                : WindowChrome.top-bar && !root.has-selected ? root.surface : root.surface-raised;
+                : (ReaderMetrics.plain-canvas && !root.compact) || (WindowChrome.top-bar && !root.has-selected) ? root.surface : root.surface-raised;
 
             if root.has-selected : VerticalBox {
                 width: parent.width;
@@ -730,11 +743,12 @@ export component ContactsView inherits Rectangle {
                         padding-left: max(root.compact ? 8px : 14px, detail-clearance.leading);
                         padding-right: max(root.compact ? 8px : 14px, detail-clearance.trailing);
                         padding-bottom: 0px;
-                        spacing: 6px;
+                        spacing: ToolbarMetrics.capsules && !root.compact ? ToolbarMetrics.spacing : 6px;
                         cross-axis-alignment: center;
                         ToolbarIconButton {
                             visible: root.single-surface;
                             compact: root.compact;
+                            grouped: !root.compact;
                             icon: root.compact
                                 ? Icons.arrow-left
                                 : Icons.x;
@@ -759,6 +773,9 @@ export component ContactsView inherits Rectangle {
                         ToolbarIconButton {
                             visible: !root.is-suggested;
                             compact: root.compact;
+                            grouped: !root.compact;
+                            joined-after: root.selected-id != 0 && !root.delete-confirming;
+                            group-spacing: ToolbarMetrics.spacing;
                             icon: root.edit-favorite ? Icons.star-filled : Icons.star;
                             icon-color: root.edit-favorite ? root.accent : root.secondary-text;
                             hover-background: root.muted-control-bg;
@@ -789,6 +806,9 @@ export component ContactsView inherits Rectangle {
                             visible: root.selected-id != 0;
                             interactive: !root.read-only && !root.conflict;
                             compact: root.compact;
+                            grouped: !root.compact;
+                            joined-before: !root.is-suggested;
+                            group-spacing: ToolbarMetrics.spacing;
                             icon: Icons.trash;
                             icon-color: root.secondary-text;
                             hover-background: root.muted-control-bg;
@@ -798,7 +818,7 @@ export component ContactsView inherits Rectangle {
                     }
                 }
 
-                Rectangle { height: 1px; background: root.border; }
+                Rectangle { height: ToolbarMetrics.line-width; background: root.border; }
 
                 detail-scroll := ScrollView {
                     vertical-stretch: 1;

@@ -1,7 +1,8 @@
 import { ComposeContact } from "../models.slint";
 import { Avatar } from "avatar.slint";
 import { TypeScale } from "../typography.slint";
-import { LayoutMetrics } from "../design-system.slint";
+import { ControlMetrics, LayoutMetrics } from "../design-system.slint";
+import { PressSurface } from "../look.slint";
 
 export component ComposerContactMenu inherits Rectangle {
     in property <[ComposeContact]> contacts: [];
@@ -47,7 +48,10 @@ export component ComposerContactMenu inherits Rectangle {
         content-width: self.width;
         content-height: root.contacts.length * root.row-pitch + 8px;
         interactive: self.content-height > self.height;
-        for contact[index] in root.contacts : Rectangle {
+        for contact[index] in root.contacts : PressSurface {
+            pressed: contact-hit.pressed;
+            press-x: contact-hit.pressed-x;
+            press-y: contact-hit.pressed-y;
             x: 4px;
             y: 4px + index * root.row-pitch;
             width: root.width - 8px;
@@ -110,7 +114,7 @@ export component ComposerContactMenu inherits Rectangle {
                     : @tr("Select {}", contact.name == "" ? contact.email : contact.name);
                 accessible-action-default => { root.selected(index); }
                 clicked => { root.selected(index); }
-                mouse-cursor: pointer;
+                mouse-cursor: ControlMetrics.press-cursor;
             }
         }
     }

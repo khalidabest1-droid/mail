@@ -1,9 +1,10 @@
 import { DocumentPreview, TextPreview } from "../components/document-preview.slint";
 import { InfiniteScrollController } from "../components/infinite-scroll-controller.slint";
 import { ScrollFade } from "../components/scroll-fade.slint";
-import { HorizontalBox, VerticalBox, ListView, ScrollView } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ListView, ScrollView } from "../scroll-view.slint";
 import { Select } from "../components/select.slint";
-import { AppTheme, LayoutMetrics, MailIconPalette, MotionSettings, ServiceIconPalette, SettingsIconPalette, SidebarMetrics, TabStripMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, MailIconPalette, MailListMetrics, MotionSettings, ServiceIconPalette, SettingsIconPalette, SidebarMetrics, TabStripMetrics, ToolbarMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { Button } from "../components/button.slint";
 import { DetailEmptyState } from "../components/detail-empty-state.slint";
@@ -18,7 +19,7 @@ import { CheckBox, FloatingActionButton, LineEdit, ToolbarIconButton } from "../
 import { WindowChrome, WindowDragArea } from "../window-chrome.slint";
 import { HideOnScroll, ListScrollbar, SlidingBars } from "../components/hide-on-scroll.slint";
 import { PullRefresh, PullToRefresh } from "../components/pull-to-refresh.slint";
-import { Icons } from "../look.slint";
+import { Icons, PressSurface } from "../look.slint";
 import { FileDay, FileWords } from "../file-words.slint";
 
 export struct FileRow {
@@ -424,10 +425,11 @@ export component FilesView inherits Rectangle {
     private property <bool> executable;
     private property <bool> subscribed;
     private property <FileRow> selected-row: FilesUi.selected >= 0 && FilesUi.selected < FilesUi.rows.length ? FilesUi.rows[FilesUi.selected] : {name: ""};
-    // A look's own layer shows under the strip (TabStripMetrics.layered): in
-    // the sidebar, in the list's bars and around what the detail shows. The
-    // list has its own ground below its bars.
-    background: TabStripMetrics.layered ? transparent : AppTheme.surface;
+    // What a look has behind the workspaces shows in the sidebar
+    // (SidebarMetrics.see-through), and a layer of its own under the strip
+    // (TabStripMetrics.layered) in the list's bars and around what the detail
+    // shows too. The list has its own ground below its bars.
+    background: SidebarMetrics.see-through ? transparent : AppTheme.surface;
     forward-focus: files-focus;
     files-focus := FocusScope {
         width: parent.width; height: parent.height;
@@ -485,6 +487,8 @@ export component FilesView inherits Rectangle {
                         y: (parent.height - self.height) / 2;
                         width: parent.width - 2 * self.x;
                         show-leading: true;
+                        grouped: !root.compact;
+                        refresh-joined: !FilesUi.attachments && !root.compact;
                         leading-icon: root.compact || root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
                         leading-tooltip: @tr("File sources");
                         leading-accessible-id: "files-sidebar-button";
@@ -516,6 +520,7 @@ export component FilesView inherits Rectangle {
                         }
 
                         if FilesUi.can-up : ToolbarIconButton {
+                            grouped: !root.compact;
                             icon-color: AppTheme.secondary;
                             icon: Icons.arrow-left;
                             tooltip-text: @tr("Back");
@@ -530,6 +535,9 @@ export component FilesView inherits Rectangle {
                         // Phones keep both actions behind the floating "+" below,
                         // which leaves the search field room.
                         if !FilesUi.attachments && !root.compact : ToolbarIconButton {
+                            grouped: true;
+                            joined-after: true;
+                            group-spacing: ToolbarMetrics.spacing;
                             icon-color: AppTheme.secondary;
                             icon: Icons.upload;
                             tooltip-text: @tr("Upload");
@@ -537,6 +545,10 @@ export component FilesView inherits Rectangle {
                             clicked => { root.navigate("upload", "", ""); }
                         }
                         if !FilesUi.attachments && !root.compact : ToolbarIconButton {
+                            grouped: true;
+                            joined-before: true;
+                            joined-after: !root.pull-refreshes;
+                            group-spacing: ToolbarMetrics.spacing;
                             icon-color: AppTheme.secondary;
                             icon: Icons.folder-add;
                             tooltip-text: @tr("New folder");
@@ -623,28 +635,35 @@ export component FilesView inherits Rectangle {
                     for row[index] in FilesUi.rows : Rectangle {
                         height: (index == 0 ? root.bars-room : 0px) + file-row.height
                             + (index == FilesUi.rows.length - 1 ? root.list-bottom-room : 0px);
-                    file-row := Rectangle {
+                    file-row := PressSurface {
+                        pressed: hit.pressed;
+                        press-x: hit.pressed-x;
+                        press-y: hit.pressed-y;
                         y: index == 0 ? root.bars-room : 0px;
-                        x: LayoutMetrics.list-row-inset; width: max(0px, file-list.visible-width - 2 * LayoutMetrics.list-row-inset); height: 82px; border-radius: LayoutMetrics.small-radius; background: FilesUi.selected == index ? AppTheme.accent-soft : hit.has-hover ? (TabStripMetrics.layered ? AppTheme.muted-control-bg : AppTheme.sidebar-tint) : transparent;
+                        x: LayoutMetrics.list-row-inset; width: max(0px, file-list.visible-width - 2 * LayoutMetrics.list-row-inset); height: 82px; border-radius: MailListMetrics.round-rows ? LayoutMetrics.container-radius : LayoutMetrics.small-radius;
+                        // A look can fill the chosen row with the accent, as the mail list's,
+                        // and gives the inks of what stands on it.
+                        background: FilesUi.selected == index ? (MailListMetrics.accent-selection && !root.compact ? MailListMetrics.selected-fill : AppTheme.accent-soft)
+                            : hit.has-hover ? (TabStripMetrics.layered ? AppTheme.muted-control-bg : AppTheme.sidebar-tint) : transparent;
                         HorizontalBox {
                             padding: 12px; spacing: 12px;
-                            Image { width: 24px; height: 24px; source: row.directory ? Icons.file-directory : row.attachment ? Icons.paperclip : Icons.file; colorize: row.directory ? AppTheme.accent : AppTheme.secondary; }
+                            Image { width: 24px; height: 24px; source: row.directory ? Icons.file-directory : row.attachment ? Icons.paperclip : Icons.file; colorize: MailListMetrics.accent-selection && !root.compact && FilesUi.selected == index ? MailListMetrics.selected-ink : row.directory ? AppTheme.accent : AppTheme.secondary; }
                             VerticalBox {
                                 padding: 0px; spacing: 4px;
                                 // The name's line ends in the file's size and
                                 // its lock. The line below runs under them.
                                 HorizontalBox {
                                     padding: 0px; spacing: 12px;
-                                    Text { text: row.name; color: AppTheme.heading; font-size: TypeScale.body; font-weight: 600; overflow: elide; }
-                                    Text { text: row.size; color: AppTheme.secondary; font-size: TypeScale.caption; width: 70px; horizontal-alignment: right; }
+                                    Text { text: row.name; color: MailListMetrics.accent-selection && !root.compact && FilesUi.selected == index ? MailListMetrics.selected-ink : AppTheme.heading; font-size: TypeScale.body; font-weight: 600; overflow: elide; }
+                                    Text { text: row.size; color: MailListMetrics.accent-selection && !root.compact && FilesUi.selected == index ? MailListMetrics.selected-soft-ink : AppTheme.secondary; font-size: TypeScale.caption; width: 70px; horizontal-alignment: right; }
                                     // As tall as the line, so the lock's own
                                     // height doesn't hold the line to it.
                                     if row.locked : Rectangle {
                                         width: LayoutMetrics.icon-size;
-                                        Image { y: 0px; width: parent.width; height: self.width; source: Icons.lock; colorize: AppTheme.muted; }
+                                        Image { y: 0px; width: parent.width; height: self.width; source: Icons.lock; colorize: MailListMetrics.accent-selection && !root.compact && FilesUi.selected == index ? MailListMetrics.selected-soft-ink : AppTheme.muted; }
                                     }
                                 }
-                                Text { text: root.row-detail(row); color: AppTheme.secondary; font-size: TypeScale.caption; overflow: elide; }
+                                Text { text: root.row-detail(row); color: MailListMetrics.accent-selection && !root.compact && FilesUi.selected == index ? MailListMetrics.selected-soft-ink : AppTheme.secondary; font-size: TypeScale.caption; overflow: elide; }
                             }
                         }
                         row-focus := FocusScope {
@@ -655,7 +674,7 @@ export component FilesView inherits Rectangle {
                                 return reject;
                             }
                         hit := TouchArea {
-                            enabled: !FilesUi.busy; mouse-cursor: pointer; accessible-role: button; accessible-label: row.name + ", " + root.row-detail(row); accessible-checked: FilesUi.selected == index;
+                            enabled: !FilesUi.busy; mouse-cursor: ControlMetrics.press-cursor; accessible-role: button; accessible-label: row.name + ", " + root.row-detail(row); accessible-checked: FilesUi.selected == index;
                             clicked => { row-focus.focus(); FilesUi.selected = index; root.show(row.directory ? "details" : "preview", "" + index); }
                             double-clicked => { FilesUi.selected = index; if row.directory { FilesUi.command("enter", "" + index, ""); } else { root.show("preview", "" + index); } }
                             accessible-action-default => { row-focus.focus(); FilesUi.selected = index; root.show(row.directory ? "details" : "preview", "" + index); }
@@ -754,17 +773,21 @@ export component FilesView inherits Rectangle {
             VerticalBox {
                 width: parent.width; height: parent.height;
                 padding: root.compact ? 12px : 24px; spacing: 16px; cross-axis-alignment: stretch;
+                // Buttons in capsules stand on the line of the list's toolbar.
+                padding-top: root.compact ? 12px
+                    : ToolbarMetrics.capsules ? (LayoutMetrics.desktop-mail-toolbar-height - LayoutMetrics.touch-target) / 2 : 24px;
                 if FilesUi.preview-open : WorkspaceTitleRow {
                     title: FilesUi.activity-open ? @tr("Sharing activity") : root.selected-row.name;
                     show-leading: root.single-surface;
+                    grouped: !root.compact;
                     leading-icon: Icons.arrow-left;
                     leading-tooltip: @tr("Back to files");
                     leading-clicked => { FilesUi.preview-open = false; if FilesUi.busy { FilesUi.command("cancel", "", ""); } FilesUi.command("release-preview", "", ""); }
                     if !FilesUi.activity-open && root.selected-row.directory : Button { width: self.content-width; text: @tr("Open folder"); enabled: !FilesUi.busy && root.selected-row.readable; clicked => { FilesUi.command("enter", "", ""); } }
-                    if !FilesUi.activity-open && !root.selected-row.directory : ToolbarIconButton { icon-color: AppTheme.secondary; icon: Icons.download; tooltip-text: @tr("Download"); interactive: !FilesUi.busy && root.selected-row.readable; clicked => { FilesUi.command("download", "", ""); } }
-                    if !FilesUi.activity-open && FilesUi.attachments && !root.selected-row.directory : ToolbarIconButton { icon-color: AppTheme.secondary; icon: Icons.info; tooltip-text: root.showing-details ? @tr("Preview") : @tr("Details"); active: root.showing-details; interactive: !FilesUi.busy; clicked => { root.show(root.showing-details ? "preview" : "details", ""); } }
-                    if !FilesUi.activity-open && !FilesUi.attachments : ToolbarIconButton { icon-color: AppTheme.secondary; icon: Icons.kebab-horizontal; tooltip-text: @tr("Manage"); interactive: !FilesUi.busy; clicked => { FilesUi.dialog = "manage"; } }
-                    if !root.single-surface : ToolbarIconButton { icon-color: AppTheme.secondary; icon: Icons.x; tooltip-text: @tr("Close"); clicked => { FilesUi.preview-open = false; if FilesUi.busy { FilesUi.command("cancel", "", ""); } FilesUi.command("release-preview", "", ""); } }
+                    if !FilesUi.activity-open && !root.selected-row.directory : ToolbarIconButton { grouped: !root.compact; joined-after: true; group-spacing: ToolbarMetrics.spacing; icon-color: AppTheme.secondary; icon: Icons.download; tooltip-text: @tr("Download"); interactive: !FilesUi.busy && root.selected-row.readable; clicked => { FilesUi.command("download", "", ""); } }
+                    if !FilesUi.activity-open && FilesUi.attachments && !root.selected-row.directory : ToolbarIconButton { grouped: !root.compact; joined-before: true; group-spacing: ToolbarMetrics.spacing; icon-color: AppTheme.secondary; icon: Icons.info; tooltip-text: root.showing-details ? @tr("Preview") : @tr("Details"); active: root.showing-details; interactive: !FilesUi.busy; clicked => { root.show(root.showing-details ? "preview" : "details", ""); } }
+                    if !FilesUi.activity-open && !FilesUi.attachments : ToolbarIconButton { grouped: !root.compact; joined-before: !root.selected-row.directory; group-spacing: ToolbarMetrics.spacing; icon-color: AppTheme.secondary; icon: Icons.kebab-horizontal; tooltip-text: @tr("Manage"); interactive: !FilesUi.busy; clicked => { FilesUi.dialog = "manage"; } }
+                    if !root.single-surface : ToolbarIconButton { grouped: true; icon-color: AppTheme.secondary; icon: Icons.x; tooltip-text: @tr("Close"); clicked => { FilesUi.preview-open = false; if FilesUi.busy { FilesUi.command("cancel", "", ""); } FilesUi.command("release-preview", "", ""); } }
                 }
                 if FilesUi.preview-open && !FilesUi.activity-open : Text { vertical-stretch: 0; text: root.row-detail(root.selected-row); wrap: word-wrap; color: AppTheme.secondary; font-size: TypeScale.caption; }
                 if !FilesUi.preview-open : DetailEmptyState {

@@ -2,8 +2,9 @@ import { AppTheme, MotionSettings } from "../../design-system.slint";
 import { TypeScale } from "../../typography.slint";
 import { Apple, PopUpChevrons } from "apple.slint";
 import { FocusRing } from "focus-ring.slint";
-import { Glass } from "glass.slint";
+import { Glass, SidebarGlass } from "glass.slint";
 import { Icons } from "icons.slint";
+import { SidebarMaterial } from "tokens.slint";
 
 // What a MenuButton looks like in the Apple-style look
 // (docs/design-system.md, Looks). In a pane it is AppKit's pop-up button: a
@@ -21,6 +22,9 @@ export component MenuButtonFace inherits Rectangle {
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
     in property <bool> open;
     // The width that shows the whole name.
@@ -33,19 +37,20 @@ export component MenuButtonFace inherits Rectangle {
 
     opacity: root.enabled ? 1 : 0.4;
 
-    if root.on-bar : Glass {
+    // The bar is the sidebar's own ground where one shows.
+    if root.on-bar && SidebarMaterial.shown : SidebarGlass { }
+    if root.on-bar && !SidebarMaterial.shown : Glass {
         shadow-blur: 12px;
         shadow-y: 2px;
-
-        Rectangle {
-            x: 2px;
-            y: 2px;
-            width: parent.width - 4px;
-            height: parent.height - 4px;
-            border-radius: self.height / 2;
-            background: root.held ? Apple.fill : root.hovered ? Apple.tertiary-fill : transparent;
-            animate background { duration: 100ms; easing: ease-out; enabled: MotionSettings.enabled; }
-        }
+    }
+    if root.on-bar : Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        border-radius: self.height / 2;
+        background: root.held ? Apple.fill : root.hovered ? Apple.tertiary-fill : transparent;
+        animate background { duration: 100ms; easing: ease-out; enabled: MotionSettings.enabled; }
     }
 
     if !root.on-bar : Rectangle {
@@ -77,7 +82,7 @@ export component MenuButtonFace inherits Rectangle {
         Text {
             horizontal-stretch: 1;
             text: root.text;
-            color: AppTheme.heading;
+            color: root.on-bar ? Apple.on-glass : AppTheme.heading;
             // On a bar the name is as large as a tab's.
             font-size: root.on-bar ? TypeScale.secondary : TypeScale.body;
             font-weight: root.on-bar ? 500 : 400;

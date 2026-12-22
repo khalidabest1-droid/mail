@@ -83,28 +83,24 @@ export global AppTheme {
         ? Palette.background.to-oklch().lightness < 0.5
         : Palette.color-scheme == ColorScheme.dark;
 
-    // The accent is the system's. Slint's Fluent style gives WinUI's blue,
-    // the one below, turned to the color the user chose in Windows at the
-    // same lightness, so text on it keeps its contrast.
-    private property <color> winui-accent: dark ? #60cdff : #005fb8;
-    private property <color> system-accent: Palette.accent-background;
     // Under an accent that shows through a little, as a hovered accent
     // button's does.
     private property <color> accent-layer: dark ? #282828 : #ffffff;
-    // A tint that goes with WinUI's blue, turned as far around the color
-    // wheel as the system's accent is from that blue, and as gray as it.
+    // A tint that goes with Windows' default blue, turned as far around the
+    // color wheel as the user's accent is from that blue, and as gray as it.
+    private property <color> default-primary: dark ? #4cc2ff : #0067c0;
     pure function tint(of-blue: color) -> color {
         let base = of-blue.to-oklch();
-        let from = root.winui-accent.to-oklch();
-        let to = root.system-accent.to-oklch();
+        let from = root.default-primary.to-oklch();
+        let to = root.primary.to-oklch();
         return oklch(base.lightness, base.chroma * min(1, to.chroma / from.chroma), base.hue + to.hue - from.hue);
     }
 
     // Both schemes are exposed for message appearance independent of the UI:
     // a message's paper, its text and its links. The paper is
     // SolidBackgroundFillColorQuarternary, the lightest of the solid grounds.
-    out property <color> light-primary: #005fb8;
-    out property <color> dark-primary: #005fb8;
+    out property <color> light-primary: WindowsAccent.dark-1;
+    out property <color> dark-primary: WindowsAccent.dark-1;
     out property <color> light-surface: #ffffff;
     out property <color> dark-surface: #2c2c2c;
     out property <color> light-text: #1a1a1a;
@@ -138,12 +134,19 @@ export global AppTheme {
     out property <color> muted-control-bg: root.fill-hover;
     // AccentFillColorDefault, and Secondary and Tertiary under the pointer
     // and pressed.
-    out property <color> primary: root.system-accent;
+    out property <color> primary: dark ? WindowsAccent.light-2 : WindowsAccent.dark-1;
     out property <color> primary-hover: root.primary.mix(root.accent-layer, 0.9);
     out property <color> primary-pressed: root.primary.mix(root.accent-layer, 0.8);
     out property <color> accent: root.primary;
     out property <color> accent-hover: root.primary-hover;
     out property <color> accent-pressed: root.primary-pressed;
+    // AccentTextFillColorPrimary: a link and other words in the accent.
+    out property <color> accent-text: dark ? WindowsAccent.light-3 : WindowsAccent.dark-2;
+    // AccentFillColorSelectedTextBackground, under text that is selected,
+    // and TextOnAccentFillColorSelectedText.
+    out property <color> text-selection: WindowsAccent.base;
+    out property <color> on-text-selection: #ffffff;
+    out property <color> editor-selection <=> root.text-selection;
     out property <color> accent-soft: dark ? root.tint(#1d3c53) : root.tint(#cfe4fa);
     out property <color> accent-pale: dark ? root.tint(#1f2f3d) : root.tint(#ebf3fc);
     out property <color> selected-row: root.accent-soft;
@@ -237,6 +240,10 @@ export global SidebarMetrics {
     // A look whose panel has a head over the sidebar says how tall the head
     // is: the sidebar starts under it.
     out property <length> head-room: 0px;
+    // Under the bar at the window's top the look's own layer shows in a
+    // sidebar (TabStripMetrics.layered), so no workspace paints a ground
+    // under its own.
+    out property <bool> see-through: TabStripMetrics.layered;
     out property <length> search-height: LayoutMetrics.medium-control-height;
     // Where a row's icon starts, and its label after the icon.
     out property <length> icon-left: 12px;
@@ -247,11 +254,15 @@ export global SidebarMetrics {
     out property <int> label-weight: 400;
     // The chosen row's label is semibold.
     out property <int> selected-label-weight: 600;
+    // The accent's pill slides from the last chosen row to the next
+    // (selection-pill.slint), over the rows between them.
+    out property <bool> mark-slides: true;
     // Icons are regular drawings in the text color, and in the accent on the
     // selected row. The sidebar icons setting doesn't apply.
     out property <bool> plain-icons: true;
-    // A sidebar's icons aren't all in the accent.
-    out property <bool> icons-in-accent: false;
+    // A sidebar's icons aren't all in one tint.
+    out property <bool> icons-tinted: false;
+    out property <color> icon-tint: transparent;
     // A folder's chevron stands at the row's end, in `chevron-room`.
     out property <bool> chevron-at-end: true;
     out property <length> chevron-room: 24px;
@@ -271,6 +282,22 @@ export global SidebarMetrics {
     // A group's action, such as adding an account, ends this far from the
     // row's end: over the rows' chevrons.
     out property <length> group-action-end: 8px;
+}
+
+// The shades Windows makes of the accent color the user chose, lighter ones
+// for a dark theme and darker ones for a light theme. WinUI paints with these
+// and mixes none of its own. The app's Rust code asks Windows for them as a
+// window opens and when the user picks another accent
+// (src/look/windows/accent.rs). Anywhere else they are the shades of Windows'
+// default blue.
+export global WindowsAccent {
+    // SystemAccentColorLight3, SystemAccentColorLight2, SystemAccentColor,
+    // SystemAccentColorDark1 and SystemAccentColorDark2.
+    in property <color> light-3: #99ebff;
+    in property <color> light-2: #4cc2ff;
+    in property <color> base: #0078d4;
+    in property <color> dark-1: #0067c0;
+    in property <color> dark-2: #003e92;
 }
 
 // The material Windows draws behind a window, which is this look's ground on
@@ -362,11 +389,14 @@ export global TabStripMetrics {
     out property <length> label-end: 44px;
     out property <bool> centered: false;
     // The active tab's label is semibold and the others' regular.
+    out property <int> label-weight: 400;
     out property <bool> bold-active-label: true;
+    out property <color> title-ink <=> AppTheme.title;
     // The close button shows on every tab, 32 by 24 as TabView's, 8 px from
     // the tab's end, and the label ends 4 px before it
     // (TabViewItemHeaderCloseMargin).
     out property <bool> close-always-shown: true;
+    out property <bool> close-on-active: true;
     out property <bool> close-at-start: false;
     out property <length> close-inset: 8px;
     out property <length> close-width: 32px;
@@ -378,6 +408,10 @@ export global TabStripMetrics {
     out property <length> new-tab-height: 24px;
     out property <length> new-tab-corner-inset: 0px;
     out property <length> new-tab-gap: 3px;
+    // The tabs start after the profile switcher. A look whose sidebar reaches
+    // the window's top has them start beside it, and says where it ends.
+    out property <bool> beside-sidebar: false;
+    out property <length> sidebar-end: 0px;
     // The profile switcher before the tabs is a dense row's control, which
     // is as tall as a button with a title bar's caption in it.
     out property <length> profile-height: LayoutMetrics.small-control-height;
@@ -461,6 +495,7 @@ export global MailListMetrics {
     // look that fills it with the accent gives what stands on it these
     // inks: its text and marks, the quieter of them, and a chip's fill.
     out property <bool> accent-selection: false;
+    out property <color> selected-fill <=> AppTheme.accent;
     out property <color> selected-ink: #ffffff;
     out property <color> selected-soft-ink: #ffffffcc;
     out property <color> selected-chip-fill: #ffffff38;
@@ -539,17 +574,28 @@ export global ReaderMetrics {
     // The toolbar's star on a starred message has the starred mailbox's
     // color.
     out property <bool> accent-star: false;
-    // The line under the toolbar.
-    out property <length> toolbar-line-width: 1px;
-    // The toolbar's buttons stand 6 px apart in every layout. A look that
-    // draws a pointer layout's groups of buttons as shapes says how far
-    // apart the buttons stand there, for the room the shapes take.
-    out property <bool> spaced-toolbar: false;
-    out property <length> toolbar-spacing: 6px;
     // The reader's canvas is the raised surface, which frames a message's
     // card. A look that frames the card with its edge alone stands it,
     // and the toolbar over it, on the list's surface.
     out property <bool> plain-canvas: false;
+}
+
+// The toolbar over a pane: the reader's, the calendar's, and those over the
+// lists of Mail, Contacts and Files.
+export global ToolbarMetrics {
+    // The line under it.
+    out property <length> line-width: 1px;
+    // The buttons stand 6 px apart in every layout. A look that draws the
+    // groups a pointer layout's buttons stand in as shapes says so, and how
+    // far apart the buttons are there and how far a shape reaches past its
+    // buttons.
+    out property <bool> capsules: false;
+    out property <length> spacing: 6px;
+    out property <length> reach: 0px;
+    // A list's search field is as tall as a control.
+    out property <length> search-height: LayoutMetrics.medium-control-height;
+    // What names the place under it.
+    out property <color> title-ink <=> AppTheme.title;
 }
 
 // Settings: its headings, its cards and their rows
@@ -611,4 +657,12 @@ export global ControlMetrics {
     // stands on it.
     out property <bool> accent-menu-highlight: false;
     out property <color> menu-highlight-ink: #ffffff;
+    // A menu's entries show their icons.
+    out property <bool> menu-icons: true;
+    // The pointer stays an arrow over what can be pressed, as Windows has it
+    // (https://learn.microsoft.com/windows/apps/develop/input/mouse-interactions#cursors).
+    // Links in mail and to web pages have the hand in every look.
+    out property <MouseCursor> press-cursor: MouseCursor.default;
+    // How much room a scroll view's bar takes across.
+    out property <length> scroll-bar-size: 14px;
 }

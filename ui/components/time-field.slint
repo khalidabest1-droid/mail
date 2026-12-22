@@ -1,4 +1,4 @@
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "../scroll-view.slint";
 import { AppTheme, ControlMetrics, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { IconButton, LineEdit } from "controls.slint";
@@ -330,7 +330,7 @@ export component TimeField inherits Rectangle {
                                 accessible-role: none;
                             }
                             TouchArea {
-                                mouse-cursor: pointer;
+                                mouse-cursor: ControlMetrics.press-cursor;
                                 changed has-hover => {
                                     if self.has-hover {
                                         root.highlighted-index = index;

@@ -3,6 +3,7 @@ import { LayoutMetrics, MotionSettings } from "../../design-system.slint";
 import { TypeScale } from "../../typography.slint";
 import { FocusRing } from "focus-ring.slint";
 import { M3 } from "m3.slint";
+import { Ripple } from "ripple.slint";
 
 // What a Button looks like in the Material look (docs/design-system.md,
 // Looks): Material 3's button, a pill 40 px tall (ButtonSmallTokens). The main
@@ -22,11 +23,16 @@ export component ButtonFace inherits Rectangle {
     // The variant.
     in property <bool> primary;
     in property <bool> destructive;
+    // It stands in a toolbar. This look draws it as any other.
+    in property <bool> toolbar;
     // The state.
     in property <bool> selected;
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
     // The width that shows the whole label, and the height the label needs at
     // the face's width.
@@ -43,7 +49,6 @@ export component ButtonFace inherits Rectangle {
     private property <color> content: root.destructive ? M3.on-error
         : root.primary ? M3.on-primary
         : root.selected ? M3.on-secondary-container : M3.on-surface-variant;
-    private property <bool> held: root.pressed || root.focus-visible;
 
     // The button hands its own corners to this box, which draws nothing: a
     // Material button's shape is the pill in it. Filling the control by
@@ -55,8 +60,8 @@ export component ButtonFace inherits Rectangle {
         // ContainerShapeRound: CornerFull.
         border-radius: self.height / 2;
         background: !root.enabled ? (root.contained ? M3.disabled-container : transparent)
-            : root.contained ? M3.with-layer(root.container, root.content, root.hovered, root.held)
-            : M3.layer(root.content, root.hovered, root.held);
+            : root.contained ? M3.with-layer(root.container, root.content, root.hovered, root.focus-visible)
+            : M3.layer(root.content, root.hovered, root.focus-visible);
         // OutlinedOutlineWidth and OutlineColor.
         border-width: root.contained ? 0px : 1px;
         border-color: M3.outline-variant;
@@ -66,6 +71,14 @@ export component ButtonFace inherits Rectangle {
         drop-shadow-offset-y: 1px;
         drop-shadow-color: root.filled && root.enabled && root.hovered && !root.pressed ? M3.shadow-1 : transparent;
         animate background, drop-shadow-color { duration: 100ms; enabled: MotionSettings.enabled; }
+
+        Ripple {
+            border-radius: parent.border-radius;
+            ink: root.content;
+            pressed: root.pressed;
+            press-x: root.press-x;
+            press-y: root.press-y;
+        }
 
         // The focus indicator follows the pill.
         if root.focus-visible : FocusRing {

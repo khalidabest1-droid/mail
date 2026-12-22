@@ -1,12 +1,13 @@
 // Flectar Mail Sync: this device's setup kept the same on the user's other
 // devices. Rust keeps `SyncUi` up to date and handles its callbacks.
 
-import { HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { ScrollView } from "scroll-view.slint";
 import { Button } from "components/button.slint";
 import { LineEdit, Switch } from "components/controls.slint";
 import { FocusVisibleScope } from "components/focus-visible-scope.slint";
 import { SettingsCard } from "components/settings-components.slint";
-import { AppTheme, LayoutMetrics, TabStripMetrics } from "design-system.slint";
+import { AppTheme, ControlMetrics, LayoutMetrics, TabStripMetrics } from "design-system.slint";
 import { TypeScale } from "typography.slint";
 import { Badge } from "components/badge.slint";
 import { DialogBack } from "dialog-back.slint";
@@ -329,7 +330,7 @@ component PeriodChoice inherits FocusVisibleScope {
             }
         }
         TouchArea {
-            mouse-cursor: pointer;
+            mouse-cursor: ControlMetrics.press-cursor;
             clicked => {
                 root.pointer-activated();
                 root.chosen();
@@ -384,7 +385,7 @@ component PricingCard inherits Rectangle {
         spacing: 10px;
         Text {
             text: @tr("Flectar Mail Sync");
-            color: AppTheme.accent;
+            color: AppTheme.accent-text;
             font-size: TypeScale.secondary;
             font-weight: 700;
         }

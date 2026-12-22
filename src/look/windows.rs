@@ -1,5 +1,6 @@
-//! The Windows-style look on Windows itself: the main window's ground is the
-//! material Windows draws behind it, Mica, or Mica Alt under a tab strip.
+//! The Windows-style look on Windows itself: its accent is the one chosen in
+//! Windows (`accent`), and the main window's ground is the material Windows
+//! draws behind it, Mica, or Mica Alt under a tab strip.
 //!
 //! The look names the material and draws its ground clear while the window
 //! shows it (`WindowMaterial`, ui/looks/windows/tokens.slint). That takes two
@@ -22,6 +23,8 @@
 //!
 //! Hiding the main window to the tray destroys it, so each window Slint
 //! makes for it is asked again.
+
+pub(crate) mod accent;
 
 use crate::platform::system_material::{self, Material};
 use crate::{AppWindow, WindowMaterial};
@@ -56,9 +59,10 @@ thread_local! {
     } };
 }
 
-/// Follow the material the look names. Startup calls it before the main
-/// window is made.
+/// Draw with Windows' accent and follow the material the look names. Startup
+/// calls it before the main window is made.
 pub(crate) fn follow(app: &AppWindow) {
+    accent::follow(app);
     read(&app.global::<WindowMaterial>());
     STATE.with(|state| *state.app.borrow_mut() = Some(app.as_weak()));
     window_expected();

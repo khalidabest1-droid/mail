@@ -1,4 +1,5 @@
 import { AppTheme, LayoutMetrics, MotionSettings } from "../../design-system.slint";
+import { SelectionPill } from "selection-pill.slint";
 
 // What a sidebar row looks like under its icon and label in the Windows look
 // (docs/design-system.md, Looks): WinUI's NavigationViewItem. A quiet fill
@@ -9,6 +10,10 @@ export component SidebarRowFace inherits Rectangle {
     in property <color> fill;
     // The state.
     in property <bool> hovered;
+    in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> active;
     // The chosen row is the accent's, where a look fills it so. Not in this
     // one.
@@ -19,13 +24,9 @@ export component SidebarRowFace inherits Rectangle {
         : root.hovered ? AppTheme.fill-hover : transparent;
     animate background { duration: 83ms; enabled: MotionSettings.enabled; }
 
-    Rectangle {
+    SelectionPill {
         x: 0px;
-        y: (parent.height - self.height) / 2;
-        width: 3px;
-        height: root.active ? 16px : 0px;
-        border-radius: self.width / 2;
-        background: AppTheme.accent;
-        animate height { duration: 167ms; easing: ease-out; enabled: MotionSettings.movement; }
+        height: parent.height;
+        active: root.active;
     }
 }
