@@ -95,16 +95,16 @@ fn parse_id_list(csv: &str) -> Vec<i64> {
 }
 
 /// The tables a conversation's list row is read from, under the names
-/// [`build_filter`] uses. The unary plus in the join keeps the planner from
-/// starting at the accounts and reaching their conversations through the
-/// accounts' index: it then reads every conversation they hold and sorts
-/// them, where the timeline's index hands a page over in order. Which of the
-/// two it took depended on the statistics it had. A list of one account names
-/// that account's row, see [`build_filter`].
+/// [`build_filter`] uses. A CROSS JOIN is read in the order written: a page
+/// follows the timeline's index and looks up the account of each row. With
+/// the order left to it, the planner could start at the accounts instead,
+/// read every conversation they hold and sort them. That depended on the
+/// statistics it had, and those go on counting one account after others are
+/// added, since they are only taken again once a table has grown tenfold.
 macro_rules! thread_tables {
     () => {
         "FROM threads t
-    JOIN accounts a ON a.id = +t.account_id
+    CROSS JOIN accounts a ON a.id = t.account_id
     LEFT JOIN snoozes s ON s.thread_id = t.id"
     };
 }
@@ -639,30 +639,19 @@ fn build_filter(
         "t.account_id"
     };
     // A page of one account's mail is read from that account's index, which
-    // is in the timeline's order. Naming the account's own row has it found
-    // once, before its mail: the join of a page cannot lead from the mail to
-    // it, see [`thread_tables!`].
+    // is in the timeline's order.
     let page = reading != Reading::All;
     if let Some(acc) = args.account_id {
         bind.push(Box::new(acc));
-        let account = bind.len();
-        where_clauses.push(if page {
-            format!("{account_column} = ?{account} AND a.id = ?{account}")
-        } else {
-            format!("{account_column} = ?{account}")
-        });
+        where_clauses.push(format!("{account_column} = ?{}", bind.len()));
     }
     if let Reading::PagePart(account) = reading {
         // The parts of a page differ in nothing but this id, so it is
         // written out and they share every bound value.
-        where_clauses.push(format!("{account_column} = {account} AND a.id = {account}"));
+        where_clauses.push(format!("{account_column} = {account}"));
     } else if let Some(account_ids) = &args.account_ids {
         let clause = super::search::account_set_clause(account_column, account_ids, &mut bind);
         where_clauses.push(match account_ids.as_slice() {
-            [_] if page => {
-                let row = super::search::account_set_clause("a.id", account_ids, &mut bind);
-                format!("{clause} AND {row}")
-            }
             // A page of more accounts than are read one by one, see
             // [`merged_accounts`], is read along the timeline, which ends
             // when the page is full. The unary plus keeps the accounts'
@@ -943,12 +932,14 @@ fn message_summary_from_row(row: &Row) -> rusqlite::Result<MessageSummary> {
 
 /// The tables a message's list row is read from: its conversation is joined
 /// as `t` for the conversation-level filters `build_filter` shares between
-/// groupings, and its account as in [`thread_tables!`].
+/// groupings. They are read in this order, see [`thread_tables!`]. A folder's
+/// filter needs the account alone, thus most messages of other folders are
+/// passed without a look at their conversation.
 macro_rules! message_tables {
     () => {
         "FROM messages m
-    JOIN threads t ON t.id = m.thread_id
-    JOIN accounts a ON a.id = +m.account_id
+    CROSS JOIN accounts a ON a.id = m.account_id
+    CROSS JOIN threads t ON t.id = m.thread_id
     LEFT JOIN snoozes s ON s.thread_id = m.thread_id"
     };
 }
@@ -1770,6 +1761,11 @@ mod tests {
     /// Accounts 1 to `accounts`, each with an inbox that has its account's id.
     fn seed_accounts(conn: &Connection, accounts: i64) {
         crate::db::testutil::seed_account(conn);
+        add_accounts(conn, accounts);
+    }
+
+    /// Accounts 2 to `accounts`, as [`seed_accounts`] adds them.
+    fn add_accounts(conn: &Connection, accounts: i64) {
         for account in 2..=accounts {
             conn.execute(
                 "INSERT INTO accounts (id, email, provider, auth_kind, username, incoming_host,
@@ -1854,8 +1850,10 @@ mod tests {
     /// statistics of a part of each index, or with those of a smaller store,
     /// earlier forms read every conversation or message of the accounts
     /// asked about and sorted them, and looked for a message's answer among
-    /// all its account's mail. Read along the timeline, a list of accounts
-    /// with little mail went through all the mail of the other accounts.
+    /// all its account's mail. So did statistics from before the second
+    /// account was added, for every account but the first. Read along the
+    /// timeline, a list of accounts with little mail went through all the
+    /// mail of the other accounts.
     #[test]
     fn a_page_takes_the_steps_of_what_it_shows_whatever_the_statistics() {
         // Accounts 1 to `ACCOUNTS` share the mail. One more has three
@@ -1880,11 +1878,18 @@ mod tests {
         for statistics in [
             "no statistics",
             "statistics of a part of each index",
+            "statistics from a store with one account",
             "statistics from a smaller store",
             "current statistics",
         ] {
             let conn = crate::db::testutil::conn();
-            seed_accounts(&conn, EMPTY);
+            crate::db::testutil::seed_account(&conn);
+            if statistics == "statistics from a store with one account" {
+                seed_inbox_mail(&conn, 1, EARLIER, 1);
+                conn.execute_batch("ANALYZE; DELETE FROM messages; DELETE FROM threads")
+                    .unwrap();
+            }
+            add_accounts(&conn, EMPTY);
             seed_inbox_mail(&conn, 1, EARLIER, ACCOUNTS);
             if statistics == "statistics from a smaller store" {
                 conn.execute_batch("ANALYZE").unwrap();
