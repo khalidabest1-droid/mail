@@ -1,0 +1,57 @@
+import { AlertRequest } from "../../components/alert-request.slint";
+
+// What someone answered in an alert that the system showed: 0 cancels, 1 is
+// the alternative and 2 confirms.
+export struct AlertAnswer {
+    alert: int,
+    answer: int,
+}
+
+// The questions of a window, which AppKit asks on a Mac
+// (src/look/apple/alerts.rs). Anywhere else `live` stays false and the app
+// draws them.
+export global SystemAlerts {
+    in property <bool> live;
+    in property <AlertAnswer> answer;
+    // Opens an alert on the window once the event that asks for it is over,
+    // and says which number its answer will have. 0 means that this window
+    // can't show one now.
+    callback show(AlertRequest) -> int;
+    callback close(int);
+}
+
+// What a question is built on, for the systems that ask it themselves
+// (docs/design-system.md, Looks). In the Apple-style look a Mac asks with
+// AppKit's own alert, and the app draws it anywhere else.
+export component SystemAlert inherits Rectangle {
+    // The system asks this window's questions.
+    out property <bool> system-alerts: SystemAlerts.live;
+    out property <bool> system-alert-open: root.number > 0;
+    // 0 cancels, 1 is the alternative and 2 confirms.
+    callback system-alert-answered(answer: int);
+
+    // The alert that is open for this one.
+    private property <int> number;
+    private property <AlertAnswer> answer: SystemAlerts.answer;
+    changed answer => {
+        if root.number > 0 && root.answer.alert == root.number {
+            root.number = 0;
+            root.system-alert-answered(root.answer.answer);
+        }
+    }
+
+    public function show-system-alert(question: AlertRequest) {
+        root.number = SystemAlerts.show(question);
+    }
+
+    // Take the question back. Nobody answered it.
+    public function close-system-alert() {
+        if root.number > 0 {
+            let closing = root.number;
+            root.number = 0;
+            SystemAlerts.close(closing);
+        }
+    }
+
+    @children
+}

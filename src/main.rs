@@ -36,6 +36,7 @@ mod calendar_form;
 mod calendar_layout;
 mod calendars;
 mod certificate_trust;
+mod closing;
 mod company_directory;
 mod compose_controller;
 mod compose_editor;
@@ -93,6 +94,8 @@ mod mail_window_tests;
 mod mail_work;
 mod mailto_links;
 mod memory;
+#[cfg(any(target_os = "macos", all(test, desktop)))]
+mod menu_bar;
 mod message_appearance;
 mod message_source;
 mod motion;
@@ -221,6 +224,11 @@ slint::include_modules!();
 
 mod tray_ui {
     include!(concat!(env!("OUT_DIR"), "/tray.rs"));
+}
+
+#[cfg(target_os = "macos")]
+mod menu_bar_ui {
+    include!(concat!(env!("OUT_DIR"), "/menu_bar.rs"));
 }
 
 use account_controller::*;
@@ -1474,6 +1482,8 @@ fn apply_language(app: &AppWindow, preference: &str) {
     date_format::reload(app);
     notifications::ui::language_changed(app);
     translation::language_changed(app, selected, language_mode != "system");
+    #[cfg(target_os = "macos")]
+    menu_bar::reload();
 }
 
 impl InboxState {
@@ -2267,8 +2277,14 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     gpu_start::returned();
     #[cfg(system_symbols)]
     look::apple::show(&app);
+    #[cfg(appkit_look)]
+    look::apple::follow(&app);
     #[cfg(system_material)]
     look::windows::follow(&app);
+    #[cfg(wallpaper_colors)]
+    if let Some(schemes) = platform::wallpaper_schemes() {
+        look::material::show(&app, schemes);
+    }
     app.global::<MailListNavigation>()
         .on_target(mail_navigation::target);
     app.global::<KeyboardKeys>().on_chord(keyboard_keys::chord);
@@ -2295,6 +2311,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     if let Some(settings) = startup_presentation.settings.take() {
         startup::apply_presentation(&app, &settings, SettingsChange::Startup);
     }
+    // The main window isn't made yet, and gets its frame right as it is.
+    #[cfg(target_os = "windows")]
+    window_chrome::appearance_changed(&app);
     app_icon::apply(&app, startup_presentation.app_icon);
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
     let privacy_consent = platform.privacy_consent.clone();
@@ -2362,6 +2381,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     #[cfg(mobile)]
     let (start_in_background, start_for_reader) = (false, false);
     let start_hidden = start_in_background || start_for_reader;
+    #[cfg(target_os = "macos")]
+    menu_bar::install(&app);
     // A window that stays hidden starts its GPU when it is first shown.
     #[cfg(desktop)]
     if start_hidden {
@@ -2680,6 +2701,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         .set_thread_messages(Rc::clone(&initial_state.conversation_rows).into());
     app.set_sidebar_rows(Rc::clone(&initial_state.sidebar_rows).into());
     let state = Rc::new(RefCell::new(initial_state));
+    #[cfg(target_os = "macos")]
+    menu_bar::connect(&state);
     let app_language = platform.app_language.clone();
     let language_state = Rc::downgrade(&state);
     app.on_app_language_changed(move |mode, selected| {
@@ -7994,6 +8017,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let app_weak = app.as_weak();
         app.on_appearance_changed(move || {
             if let Some(app) = app_weak.upgrade() {
+                #[cfg(any(target_os = "macos", target_os = "windows"))]
+                window_chrome::appearance_changed(&app);
                 composer::appearance_changed(&app);
                 reader_window::appearance_changed(&app);
             }
@@ -9782,6 +9807,41 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         gpu_start::showing(&app);
     }
 
+    let closing_app = app.as_weak();
+    let closing_state = Rc::downgrade(&state);
+    let closing_runtime = runtime.clone();
+    let closing_notifications = platform.notifications.clone();
+    closing::prepare(move || {
+        let (Some(app), Some(state)) = (closing_app.upgrade(), closing_state.upgrade()) else {
+            return;
+        };
+        // Timers stop with the event loop, so a pending tab save is written
+        // now.
+        app.global::<TabsUi>().invoke_flush();
+        // And where the windows were.
+        #[cfg(desktop)]
+        window_places::flush();
+        // So are the messages still being written.
+        composer::save_open_messages();
+        // Messages sent with an undo delay leave now, not at the next start.
+        undo::send_before_exit(&closing_runtime);
+        // Agents can't reach a closing app, and its endpoint goes with it.
+        #[cfg(any(desktop, http_agents))]
+        agents::shutdown();
+        let core = state.borrow().core.as_ref().map(CoreMailSource::file_core);
+        notifications::withdraw_before_exit(&closing_runtime, core, closing_notifications);
+        // The runtime ends with `run`, or with the process.
+        notifications::core_closed();
+    });
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.as_weak();
+        closing::stay_open_while(move || {
+            app.upgrade()
+                .is_some_and(|app| window_controller::ask_about_unsaved_event(&app))
+        });
+    }
+
     // iOS may keep the app waiting here before it runs it, with nothing
     // guarded meanwhile (src/system_look.rs).
     system_look::entering_event_loop();
@@ -9793,22 +9853,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     } else {
         slint::run_event_loop()
     };
-    // Timers stop with the event loop, so a pending tab save is written now.
-    app.global::<TabsUi>().invoke_flush();
-    // And where the windows were.
-    #[cfg(desktop)]
-    window_places::flush();
-    // So are the messages still being written.
-    composer::save_open_messages();
-    // Messages sent with an undo delay leave now, not at the next start.
-    undo::send_before_exit(&runtime);
-    // Agents can't reach a closing app, and its endpoint goes with it.
-    #[cfg(any(desktop, http_agents))]
-    agents::shutdown();
-    let core = state.borrow().core.as_ref().map(CoreMailSource::file_core);
-    notifications::withdraw_before_exit(&runtime, core, platform.notifications.clone());
-    // The runtime ends with this function.
-    notifications::core_closed();
+    closing::finish();
     // In GPU mode the event loop ends with the error of a window it could
     // not create or draw: at the start, on a return from the background, and
     // when the graphics device is lost while the window is shown (#1280).

@@ -1,4 +1,4 @@
-import { MotionSettings } from "../../design-system.slint";
+import { AppTheme, MotionSettings } from "../../design-system.slint";
 import { Apple } from "apple.slint";
 import { FocusRing } from "focus-ring.slint";
 import { Glass } from "glass.slint";
@@ -29,6 +29,9 @@ export component IconButtonFace inherits Rectangle {
     in property <bool> enabled;
     in property <bool> hovered;
     in property <bool> pressed;
+    // Where the pointer last went down.
+    in property <length> press-x;
+    in property <length> press-y;
     in property <bool> focus-visible;
     // A floating button lifts off the page with a shadow under its face.
     in property <length> shadow-blur;
@@ -44,15 +47,21 @@ export component IconButtonFace inherits Rectangle {
     // The glyph alone is as wide as the button is tall.
     out property <length> natural-width: root.height;
 
-    // How far the capsule stands out around its buttons, and how far its
-    // shadow reaches around it.
-    private property <length> grow: 2px;
+    // How far the capsule stands out around its buttons, which makes it 36 px
+    // tall, and how far its shadow reaches around it.
+    private property <length> grow: 4px;
     private property <length> reach: 20px;
     // A button that asks for a shadow floats over the content. Glass has
     // its own.
     private property <bool> floating: root.shadow-blur > 0px;
+    // A glyph on glass is black or white. Only one whose color says
+    // something keeps it, a starred message's star, in the window in front.
+    private property <color> ink: root.floating || (root.grouped && (root.icon-color == AppTheme.secondary || !Apple.in-front))
+        ? Apple.on-glass
+        : root.primary ? Apple.on-control-accent : root.icon-color;
 
-    background: root.grouped || root.floating ? transparent : root.fill;
+    background: root.grouped || root.floating ? transparent
+        : root.primary && !Apple.in-front ? Apple.control : root.fill;
     drop-shadow-blur: root.floating ? 0px : root.shadow-blur;
     drop-shadow-offset-y: root.floating ? 0px : root.shadow-offset-y;
     drop-shadow-color: root.floating ? transparent : root.shadow-color;
@@ -87,10 +96,10 @@ export component IconButtonFace inherits Rectangle {
         // The line between two buttons of a group.
         if root.joined-before : Rectangle {
             x: 0px;
-            y: root.reach + (parent.height - 2 * root.reach) / 4;
+            y: root.reach + 8px;
             width: 1px;
-            height: (parent.height - 2 * root.reach) / 2;
-            background: Apple.separator-wash;
+            height: parent.height - 2 * root.reach - 16px;
+            background: Apple.glass-rule;
         }
 
         // What follows the pointer inside the capsule: a wash on the
@@ -132,10 +141,7 @@ export component IconButtonFace inherits Rectangle {
         width: root.icon-size;
         height: root.icon-size;
         source: root.icon;
-        colorize: root.floating ? Apple.label
-            : root.primary ? Apple.on-accent
-            : root.grouped && !root.enabled ? root.icon-color.with-alpha(0.35)
-            : root.icon-color;
+        colorize: root.grouped && !root.enabled ? root.ink.with-alpha(0.3 * root.ink.alpha / 255) : root.ink;
         image-fit: contain;
         accessible-role: none;
     }
