@@ -276,7 +276,7 @@ export component MailView inherits FocusScope {
         TabsUi.list-offset = root.list-scroll-offset;
         TabsUi.list-near-end = root.list-near-end;
         if root.single-pane && root.compact-page == "message" { root.focus-reader(); }
-        else { root.focus-list(false); }
+        else { list-pane.follow-layout(); }
     }
     changed compact-page => {
         // Back at the list, its bars show again.

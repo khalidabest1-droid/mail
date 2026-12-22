@@ -24,6 +24,9 @@ pub(super) fn range(
     ids[start.min(end)..=start.max(end)].to_vec()
 }
 
+/// The message `movement` leads to. It starts at `current_id`, or at the open
+/// message when that one isn't in the list. Without either, "current" is the
+/// first message and "kept" is none.
 pub(super) fn target(
     entries: ModelRc<MailListEntry>,
     current_id: i32,
@@ -47,14 +50,14 @@ pub(super) fn target(
             count += 1;
         }
     }
-    if count == 0 {
+    let current = current.or(selected);
+    if count == 0 || (movement == "kept" && current.is_none()) {
         return MailNavigationTarget {
             id: -1,
             entry_index: -1,
             ..Default::default()
         };
     }
-    let current = current.or(selected);
     let last = count - 1;
     let step = step.max(1) as usize;
     let index = match movement.as_str() {
@@ -64,21 +67,16 @@ pub(super) fn target(
         "last" => last,
         _ => current.unwrap_or(0),
     };
-    let mut headers = 0;
     let mut messages = 0;
     for entry_index in 0..entries.row_count() {
         let Some(entry) = entries.row_data(entry_index) else {
             continue;
         };
-        if entry.is_header {
-            headers += 1;
-        } else {
+        if !entry.is_header {
             if messages == index {
                 return MailNavigationTarget {
                     id: entry.email.id,
                     entry_index: entry_index as i32,
-                    preceding_headers: headers,
-                    preceding_messages: messages as i32,
                     checked: entry.email.checked,
                 };
             }
@@ -130,13 +128,31 @@ mod tests {
         let next = target(model.clone(), -1, "next".into(), 1);
         assert_eq!(next.id, 3);
         assert_eq!(next.entry_index, 3);
-        assert_eq!(next.preceding_headers, 2);
-        assert_eq!(next.preceding_messages, 1);
         assert!(next.checked);
         assert_eq!(target(model.clone(), 3, "previous".into(), i32::MAX).id, 2);
         assert_eq!(target(model.clone(), 3, "first".into(), 0).id, 2);
         assert_eq!(target(model, 2, "last".into(), 1).id, 3);
         assert_eq!(target(ModelRc::default(), -1, "next".into(), 1).id, -1);
+    }
+
+    #[test]
+    fn a_cursor_is_kept_on_its_message_or_the_open_one_only() {
+        let row = |id, selected| MailListEntry {
+            email: crate::EmailRow {
+                id,
+                selected,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let kept = |cursor, open| {
+            let rows = vec![row(1, false), row(2, open), row(3, false)];
+            let model = ModelRc::new(slint::VecModel::from(rows));
+            target(model, cursor, "kept".into(), 1).id
+        };
+        assert_eq!(kept(3, true), 3);
+        assert_eq!(kept(9, true), 2);
+        assert_eq!(kept(9, false), -1);
     }
 
     #[test]
