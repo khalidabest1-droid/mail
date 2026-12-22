@@ -24,6 +24,19 @@ pub(super) fn refresh_from_source(
     render_current(app, state, runtime)
 }
 
+/// Show what the query finds, as the user types it.
+pub(super) fn search(
+    app: &AppWindow,
+    state: &Rc<RefCell<InboxState>>,
+    runtime: &tokio::runtime::Handle,
+) -> Result<(), String> {
+    let using_core = state.borrow().using_core;
+    if using_core {
+        return mail_work::search(app, state, runtime);
+    }
+    render_current(app, state, runtime)
+}
+
 /// Apply a worker-loaded first page without rebuilding the selected email
 /// document. Historical Gmail pages can then make newly indexed mail visible
 /// while scrolling, selection, and the retained Blitz renderer stay on the UI
@@ -596,11 +609,31 @@ pub(super) fn render_current(
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
 ) -> Result<(), String> {
+    render(app, state, runtime, false)
+}
+
+/// Shows a list that takes the place of another one, in one step with the
+/// message it opens.
+pub(super) fn render_new_list(
+    app: &AppWindow,
+    state: &Rc<RefCell<InboxState>>,
+    runtime: &tokio::runtime::Handle,
+) -> Result<(), String> {
+    render(app, state, runtime, true)
+}
+
+fn render(
+    app: &AppWindow,
+    state: &Rc<RefCell<InboxState>>,
+    runtime: &tokio::runtime::Handle,
+    new_list: bool,
+) -> Result<(), String> {
     if app.get_active_view() != "mail" {
         crate::body_prefetch::clear();
         next_reader_generation();
         OPENING.set(None);
         let mut state = state.borrow_mut();
+        mail_work::stop_keeping(&state);
         state.email_renderer.borrow_mut().clear();
         release_unselected_bodies(&mut state.messages, None);
         state.conversation_owner_id = None;
@@ -610,6 +643,9 @@ pub(super) fn render_current(
         state.kept.clear();
         app.global::<ReaderUi>().set_email_tiles(Default::default());
         app.global::<ReaderUi>().set_email_links(Default::default());
+        return Ok(());
+    }
+    if mail_work::keeps_shown(&state.borrow()) {
         return Ok(());
     }
     // Keep list rows lightweight. SQLite already owns the durable body cache.
@@ -835,7 +871,7 @@ pub(super) fn render_current(
         // instead of after its snippet. The reader keeps the previous
         // message, header and body, until then, and both change in the same
         // frame. A newer render drops the wait, so messages passed on the way
-        // are never shown.
+        // are never shown. A new list has no highlight to show before.
         let generation = next_reader_generation();
         let waiting = OPENING.take();
         let opening = if selection_changed {
@@ -878,6 +914,7 @@ pub(super) fn render_current(
             }
         };
         if let Some(opening) = opening
+            && !new_list
             && crate::next_frame::is_reported()
             && shows_message_beside_list(app)
         {
@@ -1008,8 +1045,17 @@ struct Opening {
 
 /// Whether the window shows the message beside the list. Otherwise it slides
 /// in on a page of its own, which must not hold the message before it.
-fn shows_message_beside_list(app: &AppWindow) -> bool {
+pub(super) fn shows_message_beside_list(app: &AppWindow) -> bool {
     !app.global::<TabsUi>().get_compact() && app.get_workspace_layout() != "minimal"
+}
+
+/// Drops a newly selected message the reader doesn't show yet.
+pub(super) fn drop_opening(state: &mut InboxState) {
+    if OPENING.take().is_some() {
+        next_reader_generation();
+        // The reader still shows the one before it, so the next one is new.
+        state.rendered_id = None;
+    }
 }
 
 /// Whether the conversation of the row `id` was read from the mail store.
@@ -1894,6 +1940,10 @@ pub(super) fn refresh_rows_only(
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
 ) {
+    if mail_work::keeps_shown(&state.borrow()) {
+        refresh_sidebar(state);
+        return;
+    }
     release_detached_row(&mut state.borrow_mut());
     let (
         selected_id,
@@ -2083,6 +2133,10 @@ pub(super) fn refresh_message_dates(
 }
 
 pub(super) fn refresh_list_metadata(app: &AppWindow, state: &Rc<RefCell<InboxState>>) {
+    if mail_work::keeps_shown(&state.borrow()) {
+        refresh_sidebar(state);
+        return;
+    }
     let (can_load_more, query, scope, search_filter, inbox_count) = {
         let state = state.borrow();
         let can_load_more = if state.using_core {

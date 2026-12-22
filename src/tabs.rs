@@ -1201,9 +1201,12 @@ impl Tabs {
             .get()
             .filter(|restore| Some(restore.conversation) == conversation);
         place.scroll = Scroll {
-            // Positions still being restored count as where the tab is.
+            // Positions still being restored count as where the tab is. A
+            // list that is loading starts at its top, whatever still shows.
             list: if ui.get_list_restore() >= 0.0 {
                 ui.get_list_restore()
+            } else if mail_work::replacing(&state) {
+                0.0
             } else {
                 ui.get_list_offset().max(0.0)
             },
