@@ -111,7 +111,8 @@ def link(arguments):
         if status:
             return status
         listing.write_text("\n".join(in_order(functions(named), USED_FUNCTIONS.read_text().split())))
-        named.unlink()
+        Path("target/plain").mkdir(parents=True, exist_ok=True)
+        shutil.move(named, "target/plain/flectar-mail")
         return subprocess.run([*command, f"-Wl,--symbol-ordering-file={listing}"]).returncode
 
 
