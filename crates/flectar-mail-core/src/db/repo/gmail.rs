@@ -234,16 +234,16 @@ pub fn set_inbox_count(
 /// changed is written, so a folder the message stays in keeps the time it
 /// went there.
 pub fn set_message_folders(conn: &Connection, message_id: i64, folder_ids: &[i64]) -> Result<()> {
-    conn.execute(
+    conn.prepare_cached(
         "DELETE FROM message_folders
          WHERE message_id = ?1 AND folder_id NOT IN (SELECT value FROM json_each(?2))",
-        params![message_id, serde_json::to_string(folder_ids)?],
-    )?;
+    )?
+    .execute(params![message_id, serde_json::to_string(folder_ids)?])?;
     for folder_id in folder_ids {
-        conn.execute(
+        conn.prepare_cached(
             "INSERT OR IGNORE INTO message_folders (message_id, folder_id) VALUES (?1, ?2)",
-            params![message_id, folder_id],
-        )?;
+        )?
+        .execute(params![message_id, folder_id])?;
     }
     Ok(())
 }
