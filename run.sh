@@ -18,6 +18,7 @@ probe() {
 }
 probe bars 60
 probe off 60
+probe edge 60
 case "$(sw_vers -productVersion)" in
   27*) probe tips 170; bash zoom.sh ;;
 esac
