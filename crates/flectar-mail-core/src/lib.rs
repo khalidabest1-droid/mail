@@ -19266,10 +19266,8 @@ mod body_failure_tests {
             })
             .await
             .unwrap();
-        let background = core.clone();
-        let code_bodies = tokio::spawn(async move { background.code_body_loop().await });
-        // Let the loop subscribe before the change it reads.
-        tokio::task::yield_now().await;
+        // The loop that reads codes runs since the core started. A second one
+        // could ask again once the first request has failed.
         core.bus.emit(CoreEvent::MailUpdated {
             thread_ids: vec![thread_id],
         });
@@ -19293,7 +19291,6 @@ mod body_failure_tests {
         ));
         assert!(requests.try_recv().is_err());
         assert_eq!(body_state(&core, message_id).await, "fetching");
-        code_bodies.abort();
     }
 
     /// The reader's download fails after the open reloaded the message,
