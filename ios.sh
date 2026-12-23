@@ -8,7 +8,7 @@ runtime=$(xcrun simctl list runtimes -j | TYPE="$type" python3 -I -c 'import jso
 echo "$runtime $type $(uname -m)"
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 app="$PWD/ios/Probe.app"; mkdir -p "$app"
-xcrun --sdk iphonesimulator swiftc -O -parse-as-library -swift-version 5 -suppress-warnings -sdk "$sdk" -target "$(uname -m)-apple-ios17.4-simulator" ios/pressed.swift -o "$app/Probe" || exit 1
+xcrun --sdk iphonesimulator swiftc -O -parse-as-library -swift-version 5 -suppress-warnings -sdk "$sdk" -target "$(uname -m)-apple-ios17.4-simulator" ios/popover.swift -o "$app/Probe" || exit 1
 swiftc -O hold.swift -o hold || exit 1
 printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Probe</string><key>CFBundleIdentifier</key><string>test.window.ios</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict></dict></plist>' > "$app/Info.plist"
 codesign -f -s - "$app"
