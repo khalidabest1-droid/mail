@@ -4,9 +4,9 @@ import { Avatar } from "avatar.slint";
 import { IconButton, ToolbarIconButton } from "controls.slint";
 import { ModeButton, RecipientRow } from "composer-controls.slint";
 import { TypeScale } from "../typography.slint";
-import { MotionSettings, LayoutMetrics } from "../design-system.slint";
+import { AppTheme, ControlMetrics, MotionSettings, LayoutMetrics } from "../design-system.slint";
 import { WindowControlsClearance } from "../window-chrome.slint";
-import { Icons } from "../look.slint";
+import { Icons, PopoverSurface, PressSurface } from "../look.slint";
 
 // What a composer is for: its heading, and its window's title.
 export global ComposerText {
@@ -270,7 +270,7 @@ export component ComposerFromRow inherits Rectangle {
                     root.highlighted-index = 0;
                     from-popup.show();
                 }
-                mouse-cursor: root.accounts.length > 0 ? pointer : default;
+                mouse-cursor: root.accounts.length > 0 ? ControlMetrics.press-cursor : default;
             }
         }
     }
@@ -346,7 +346,7 @@ export component ComposerFromRow inherits Rectangle {
                     root.highlighted-signature = max(0, root.signature-index);
                     signature-popup.show();
                 }
-                mouse-cursor: root.signature-names.length > 0 ? pointer : default;
+                mouse-cursor: root.signature-names.length > 0 ? ControlMetrics.press-cursor : default;
             }
         }
     }
@@ -380,14 +380,13 @@ export component ComposerFromRow inherits Rectangle {
         close-policy: close-on-click-outside;
         forward-focus: from-list;
 
-        Rectangle {
-            border-radius: LayoutMetrics.corner-radius;
-            border-width: 1px;
-            border-color: root.frame-border-color;
-            background: root.background-color;
-            drop-shadow-blur: 18px;
-            drop-shadow-offset-y: 5px;
-            drop-shadow-color: #0000002e;
+        from-card := PopoverSurface {
+            ground: root.background-color;
+            edge: root.frame-border-color;
+            shadow-blur: 18px;
+            shadow-y: 5px;
+            shadow: #0000002e;
+            lit-row: root.selected-background;
             clip: true;
 
             from-list := FocusScope {
@@ -422,14 +421,18 @@ export component ComposerFromRow inherits Rectangle {
                     content-y: min(0px, max(root.accounts-height - root.accounts.length * root.account-pitch,
                         root.accounts-height - (min(root.highlighted-index, root.accounts.length - 1) + 1) * root.account-pitch));
 
-                    for account[index] in root.accounts : Rectangle {
+                    for account[index] in root.accounts : account-row := PressSurface {
+                        property <bool> lit: index == root.highlighted-index || account-row-hit.has-hover;
+
+                        pressed: account-row-hit.pressed;
+                        press-x: account-row-hit.pressed-x;
+                        press-y: account-row-hit.pressed-y;
                         x: 4px;
                         y: index * root.account-pitch;
                         width: parent.width - 8px;
                         height: root.account-pitch - 4px;
                         border-radius: LayoutMetrics.small-radius;
-                        background: index == root.highlighted-index || account-row-hit.has-hover
-                            ? root.selected-background : transparent;
+                        background: self.lit ? from-card.row-fill : transparent;
                         accessible-role: list-item;
                         accessible-label: account.name == account.email ? account.email : account.name + ", " + account.email;
                         accessible-item-selected: account.id == root.selected-account-id;
@@ -455,7 +458,7 @@ export component ComposerFromRow inherits Rectangle {
                             width: parent.width - 76px;
                             height: max(18px, self.preferred-height);
                             text: account.name;
-                            color: root.title-color;
+                            color: ControlMetrics.contrast && account-row.lit ? ControlMetrics.contrast-ink : root.title-color;
                             font-size: TypeScale.secondary;
                             font-weight: 600;
                             overflow: elide;
@@ -467,7 +470,7 @@ export component ComposerFromRow inherits Rectangle {
                             width: parent.width - 76px;
                             height: max(16px, self.preferred-height);
                             text: account.email;
-                            color: root.muted-color;
+                            color: ControlMetrics.contrast && account-row.lit ? ControlMetrics.contrast-ink : root.muted-color;
                             font-size: TypeScale.caption;
                             overflow: elide;
                         }
@@ -479,13 +482,13 @@ export component ComposerFromRow inherits Rectangle {
                             height: 16px;
                             visible: account.id == root.selected-account-id;
                             source: Icons.check;
-                            colorize: root.secondary-color;
+                            colorize: ControlMetrics.contrast && account-row.lit ? ControlMetrics.contrast-ink : root.secondary-color;
                             accessible-role: none;
                         }
 
                         account-row-hit := TouchArea {
                             clicked => { root.choose(index); }
-                            mouse-cursor: pointer;
+                            mouse-cursor: ControlMetrics.press-cursor;
                         }
                     }
                 }
@@ -499,14 +502,18 @@ export component ComposerFromRow inherits Rectangle {
                     background: root.frame-border-color;
                 }
 
-                if root.sender-names.length > 10 : Rectangle {
+                if root.sender-names.length > 10 : more-row := PressSurface {
+                    property <bool> lit: root.highlighted-index == root.accounts.length || more-hit.has-hover;
+
+                    pressed: more-hit.pressed;
+                    press-x: more-hit.pressed-x;
+                    press-y: more-hit.pressed-y;
                     x: 4px;
                     y: root.senders-top;
                     width: parent.width - 8px;
                     height: root.option-pitch - 2px;
                     border-radius: LayoutMetrics.small-radius;
-                    background: root.highlighted-index == root.accounts.length || more-hit.has-hover
-                        ? root.selected-background : transparent;
+                    background: self.lit ? from-card.row-fill : transparent;
                     accessible-role: button;
                     accessible-label: @tr("Choose another address…");
                     accessible-action-default => { root.choose(root.accounts.length); }
@@ -516,7 +523,7 @@ export component ComposerFromRow inherits Rectangle {
                         width: parent.width - 24px;
                         height: parent.height;
                         text: @tr("Choose another address…");
-                        color: root.title-color;
+                        color: ControlMetrics.contrast && more-row.lit ? ControlMetrics.contrast-ink : root.title-color;
                         font-size: TypeScale.caption;
                         vertical-alignment: center;
                         overflow: elide;
@@ -524,7 +531,7 @@ export component ComposerFromRow inherits Rectangle {
 
                     more-hit := TouchArea {
                         clicked => { root.choose(root.accounts.length); }
-                        mouse-cursor: pointer;
+                        mouse-cursor: ControlMetrics.press-cursor;
                     }
                 }
 
@@ -534,12 +541,16 @@ export component ComposerFromRow inherits Rectangle {
                     width: parent.width - 8px;
                     height: root.sender-rows * root.option-pitch;
 
-                    for name[index] in root.sender-names : Rectangle {
+                    for name[index] in root.sender-names : sender-row := PressSurface {
+                        property <bool> lit: root.highlighted-index == root.accounts.length + index || sender-row-hit.has-hover;
+
+                        pressed: sender-row-hit.pressed;
+                        press-x: sender-row-hit.pressed-x;
+                        press-y: sender-row-hit.pressed-y;
                         y: index * root.option-pitch;
                         height: root.option-pitch - 2px;
                         border-radius: LayoutMetrics.small-radius;
-                        background: root.highlighted-index == root.accounts.length + index || sender-row-hit.has-hover
-                            ? root.selected-background : transparent;
+                        background: self.lit ? from-card.row-fill : transparent;
                         accessible-role: list-item;
                         accessible-label: name;
                         accessible-item-selected: index == root.sender-index;
@@ -550,7 +561,7 @@ export component ComposerFromRow inherits Rectangle {
                             width: parent.width - 48px;
                             height: parent.height;
                             text: name;
-                            color: root.title-color;
+                            color: ControlMetrics.contrast && sender-row.lit ? ControlMetrics.contrast-ink : root.title-color;
                             font-size: TypeScale.caption;
                             vertical-alignment: center;
                             overflow: elide;
@@ -563,13 +574,13 @@ export component ComposerFromRow inherits Rectangle {
                             height: 16px;
                             visible: index == root.sender-index;
                             source: Icons.check;
-                            colorize: root.secondary-color;
+                            colorize: ControlMetrics.contrast && sender-row.lit ? ControlMetrics.contrast-ink : root.secondary-color;
                             accessible-role: none;
                         }
 
                         sender-row-hit := TouchArea {
                             clicked => { root.choose(root.accounts.length + index); }
-                            mouse-cursor: pointer;
+                            mouse-cursor: ControlMetrics.press-cursor;
                         }
                     }
                 }
@@ -585,14 +596,13 @@ export component ComposerFromRow inherits Rectangle {
         close-policy: close-on-click-outside;
         forward-focus: signature-list;
 
-        Rectangle {
-            border-radius: LayoutMetrics.corner-radius;
-            border-width: 1px;
-            border-color: root.frame-border-color;
-            background: root.background-color;
-            drop-shadow-blur: 18px;
-            drop-shadow-offset-y: 5px;
-            drop-shadow-color: #0000002e;
+        signature-card := PopoverSurface {
+            ground: root.background-color;
+            edge: root.frame-border-color;
+            shadow-blur: 18px;
+            shadow-y: 5px;
+            shadow: #0000002e;
+            lit-row: root.selected-background;
             clip: true;
 
             signature-list := FocusScope {
@@ -626,12 +636,16 @@ export component ComposerFromRow inherits Rectangle {
                     content-y: min(0px, max(self.height - root.signature-names.length * root.option-pitch,
                         self.height - (root.highlighted-signature + 1) * root.option-pitch));
 
-                    for name[index] in root.signature-names : Rectangle {
+                    for name[index] in root.signature-names : signature-row := PressSurface {
+                        property <bool> lit: index == root.highlighted-signature || signature-row-hit.has-hover;
+
+                        pressed: signature-row-hit.pressed;
+                        press-x: signature-row-hit.pressed-x;
+                        press-y: signature-row-hit.pressed-y;
                         y: index * root.option-pitch;
                         height: root.option-pitch - 2px;
                         border-radius: LayoutMetrics.small-radius;
-                        background: index == root.highlighted-signature || signature-row-hit.has-hover
-                            ? root.selected-background : transparent;
+                        background: self.lit ? signature-card.row-fill : transparent;
                         accessible-role: list-item;
                         accessible-label: index == 0 ? @tr("No signature") : name;
                         accessible-item-selected: index == root.signature-index;
@@ -642,7 +656,8 @@ export component ComposerFromRow inherits Rectangle {
                             width: parent.width - 48px;
                             height: parent.height;
                             text: index == 0 ? @tr("No signature") : name;
-                            color: index == 0 ? root.muted-color : root.title-color;
+                            color: ControlMetrics.contrast && signature-row.lit ? ControlMetrics.contrast-ink
+                                : index == 0 ? root.muted-color : root.title-color;
                             font-size: TypeScale.caption;
                             vertical-alignment: center;
                             overflow: elide;
@@ -655,13 +670,13 @@ export component ComposerFromRow inherits Rectangle {
                             height: 16px;
                             visible: index == root.signature-index;
                             source: Icons.check;
-                            colorize: root.secondary-color;
+                            colorize: ControlMetrics.contrast && signature-row.lit ? ControlMetrics.contrast-ink : root.secondary-color;
                             accessible-role: none;
                         }
 
                         signature-row-hit := TouchArea {
                             clicked => { root.choose-signature(index); }
-                            mouse-cursor: pointer;
+                            mouse-cursor: ControlMetrics.press-cursor;
                         }
                     }
                 }
@@ -845,6 +860,7 @@ export component ComposerRecipients inherits Rectangle {
                 y: 7px;
                 width: cc-mode.width + bcc-mode.width + 2px;
                 height: 26px;
+                padding: 0px;
                 spacing: 2px;
 
                 cc-mode := ModeButton {
@@ -852,7 +868,7 @@ export component ComposerRecipients inherits Rectangle {
                     text: @tr("Cc");
                     selected: root.show-cc;
                     text-color: root.muted-color;
-                    selected-text-color: root.accent-color;
+                    selected-text-color: AppTheme.accent-text;
                     hover-color: root.control-hover-color;
                     selected-background: root.accent-background;
                     clicked => { root.show-cc = !root.show-cc; }
@@ -862,7 +878,7 @@ export component ComposerRecipients inherits Rectangle {
                     text: @tr("Bcc");
                     selected: root.show-bcc;
                     text-color: root.muted-color;
-                    selected-text-color: root.accent-color;
+                    selected-text-color: AppTheme.accent-text;
                     hover-color: root.control-hover-color;
                     selected-background: root.accent-background;
                     clicked => { root.show-bcc = !root.show-bcc; }
@@ -895,7 +911,7 @@ export component ComposerSubject inherits Rectangle {
                 width: max(46px, self.preferred-width);
                 height: parent.height;
                 text: root.naming-signature ? @tr("signature" => "Name") : @tr("Subject");
-                color: subject-input.has-focus ? root.accent-color : root.muted-color;
+                color: subject-input.has-focus ? AppTheme.accent-text : root.muted-color;
                 font-size: TypeScale.caption;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -920,8 +936,8 @@ export component ComposerSubject inherits Rectangle {
                 text <=> root.subject;
                 accessible-label: subject-label.text;
                 color: root.title-color;
-                selection-background-color: root.accent-color;
-                selection-foreground-color: white;
+                selection-background-color: AppTheme.text-selection;
+                selection-foreground-color: AppTheme.on-text-selection;
                 font-size: TypeScale.body-large;
                 font-weight: 600;
                 single-line: true;
