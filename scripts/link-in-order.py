@@ -120,7 +120,8 @@ def link(arguments):
             return status
         used = USED_FUNCTIONS.read_text().split()
         front, found = in_order(functions(named), used)
-        named.unlink()
+        Path("target/plain").mkdir(parents=True, exist_ok=True)
+        shutil.move(named, "target/plain/flectar-mail")
         listing.write_text("\n".join([START, *front, END]))
         print(f"link-in-order: this build has {found} of the {len(used)} listed functions", file=sys.stderr)
         if found < len(used) / 2 and os.environ.get("GITHUB_ACTIONS"):
