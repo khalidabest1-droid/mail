@@ -2,9 +2,9 @@
 # UIKit's alert and menu in the newest iPhone simulator this machine has.
 set -u
 xcrun simctl list runtimes | grep iOS
-runtime=$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["name"].startswith("iOS")]; r.sort(key=lambda x:[int(n) for n in x["version"].split(".")]); print(r[-1]["identifier"] if r else "")')
-[ -n "$runtime" ] || { echo "no iOS runtime"; exit 0; }
 type=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[67]' | tail -1)
+runtime=$(xcrun simctl list runtimes -j | TYPE="$type" python3 -I -c 'import json,os,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["name"].startswith("iOS") and any(d["identifier"]==os.environ["TYPE"] for d in x["supportedDeviceTypes"])]; r.sort(key=lambda x:[int(n) for n in x["version"].split(".")]); print(r[-1]["identifier"] if r else "")')
+[ -n "$runtime" ] || { echo "no iOS runtime"; exit 0; }
 echo "$runtime $type $(uname -m)"
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 app="$PWD/ios/Probe.app"; mkdir -p "$app"
@@ -28,4 +28,4 @@ for _ in $(seq 1200); do
   kill -0 $pid 2>/dev/null || break
   sleep 0.2
 done
-cat out/ios.txt | head -400
+cat out/ios.txt | head -600

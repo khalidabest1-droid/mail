@@ -107,26 +107,54 @@ let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomai
     await alert("three", "Delete a repeating event?", "“Stand-up” repeats every weekday.", .alert, [("Delete every event", .destructive), ("Delete only this one", .destructive), ("Cancel", .cancel)])
     await alert("long", "About sending later", String(repeating: "The message waits in Outbox until its time. ", count: 8), .alert, [("OK", .default)])
     await controls(root, mode)
-    let b = UIButton(type: .system); b.setTitle("Menu", for: .normal); b.frame = CGRect(x: 30, y: 200, width: 100, height: 44)
-    b.menu = UIMenu(children: [
+    await menu("menu", UIMenu(children: [
         UIMenu(options: .displayInline, children: [UIAction(title: "Reply", image: UIImage(systemName: "arrowshape.turn.up.left")) { _ in }, UIAction(title: "Forward", image: UIImage(systemName: "arrowshape.turn.up.right")) { _ in }]),
         UIMenu(options: .displayInline, children: [UIAction(title: "Sort by date", state: .on) { _ in }, UIAction(title: "Sort by sender") { _ in }, UIAction(title: "Not now", attributes: .disabled) { _ in }]),
         UIAction(title: "Move to trash", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in },
-    ])
-    b.showsMenuAsPrimaryAction = true
-    root.view.addSubview(b)
-    await pause(300); b.performPrimaryAction(); await pause(1300)
-    say("== \(mode) menu")
-    if !dark { for w in scene.windows { walk(w) } }
-    await shot("ios-\(mode)-menu")
-    b.contextMenuInteraction?.dismissMenu(); await pause(700); b.removeFromSuperview()
+    ]))
+    await menu("words", UIMenu(children: [
+        UIAction(title: "Rename") { _ in }, UIAction(title: "Edit name and color") { _ in },
+        UIMenu(title: "Show in sidebar", children: [UIAction(title: "Always", state: .on) { _ in }, UIAction(title: "Never") { _ in }]),
+        UIMenu(options: .displayInline, children: [UIAction(title: "Delete label", attributes: .destructive) { _ in }]),
+    ]))
+    await menu("titled", UIMenu(title: "Sort by", children: [
+        UIAction(title: "Date", state: .on) { _ in }, UIAction(title: "Sender") { _ in }, UIAction(title: "Subject") { _ in },
+    ]))
+
+    @MainActor func menu(_ name: String, _ entries: UIMenu) async {
+        let b = UIButton(type: .system); b.setTitle("Menu", for: .normal); b.frame = CGRect(x: 30, y: 200, width: 100, height: 44)
+        b.menu = entries
+        b.showsMenuAsPrimaryAction = true
+        root.view.addSubview(b)
+        await pause(300); b.performPrimaryAction(); await pause(1300)
+        say("== \(mode) \(name)")
+        if !dark { for w in scene.windows { walk(w) } }
+        await shot("ios-\(mode)-\(name)")
+        b.contextMenuInteraction?.dismissMenu(); await pause(700); b.removeFromSuperview()
+    }
+}
+
+@MainActor func words() {
+    let styles: [(String, UIFont.TextStyle)] = [("largeTitle", .largeTitle), ("title1", .title1), ("title2", .title2), ("title3", .title3), ("headline", .headline), ("body", .body),
+        ("callout", .callout), ("subheadline", .subheadline), ("footnote", .footnote), ("caption1", .caption1), ("caption2", .caption2)]
+    for (name, style) in styles { let f = UIFont.preferredFont(forTextStyle: style); say("text \(name) \(f.pointSize) \(f.fontName) line \(f.lineHeight)") }
+    let colors: [(String, UIColor)] = [("label", .label), ("secondaryLabel", .secondaryLabel), ("tertiaryLabel", .tertiaryLabel), ("placeholder", .placeholderText), ("separator", .separator),
+        ("red", .systemRed), ("blue", .systemBlue), ("green", .systemGreen), ("fill", .systemFill), ("secondaryFill", .secondarySystemFill), ("tertiaryFill", .tertiarySystemFill),
+        ("quaternaryFill", .quaternarySystemFill), ("background", .systemBackground), ("secondaryBackground", .secondarySystemBackground), ("grouped", .systemGroupedBackground), ("secondaryGrouped", .secondarySystemGroupedBackground)]
+    for (mode, style) in [("light", UIUserInterfaceStyle.light), ("dark", .dark)] {
+        for (name, color) in colors {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&r, green: &g, blue: &b, alpha: &a)
+            say(String(format: "color %@ %@ #%02x%02x%02x %.3f", mode, name, Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()), a))
+        }
+    }
 }
 
 @main struct Probe: App {
     var body: some Scene {
         WindowGroup {
             List { ForEach(0..<20) { Text("Row \($0) with some words") } }
-                .task { await pause(1500); await play(false); await play(true); say("DONE"); await pause(500); exit(0) }
+                .task { await pause(1500); words(); await play(false); await play(true); say("DONE"); await pause(500); exit(0) }
         }
     }
 }
