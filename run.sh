@@ -16,5 +16,4 @@ probe() {
   for _ in $(seq "$limit"); do kill -0 $pid 2>/dev/null || break; sleep 1; done
   kill $pid 2>/dev/null; cat "out/$name.txt"
 }
-probe alerts 90
 bash ios.sh
