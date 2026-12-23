@@ -9,7 +9,7 @@ let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomai
 @MainActor func press(_ name: String, _ p: CGPoint, _ size: CGSize) async {
     say("PRESS \(name) \(p.x) \(p.y)")
     try? "\(p.x) \(p.y) \(size.width) \(size.height)".data(using: .utf8)!.write(to: documents.appendingPathComponent("press-\(name)"), options: .atomic)
-    for _ in 0..<300 {
+    for _ in 0..<40 {
         if FileManager.default.fileExists(atPath: documents.appendingPathComponent("done-\(name)").path) { return }
         await pause(100)
     }
@@ -19,6 +19,39 @@ func find(_ v: UIView, _ text: String) -> UIView? {
     if let l = v as? UILabel, l.text == text { return l }
     for s in v.subviews.reversed() { if let f = find(s, text) { return f } }
     return nil
+}
+
+// Everything that can show itself as pressed and holds the text, from the inside out.
+@MainActor func light(_ text: String, _ scene: UIWindowScene) {
+    for w in scene.windows.reversed() {
+        guard let l = find(w, text) else { continue }
+        var v: UIView? = l
+        while let x = v {
+            let name = String(describing: type(of: x))
+            let can = x.responds(to: NSSelectorFromString("setHighlighted:"))
+            say("   \(name) \(x.convert(x.bounds, to: nil)) corner \(x.layer.cornerRadius) highlights \(can)")
+            if can && !(x is UILabel) { x.setValue(true, forKey: "highlighted") }
+            v = x.superview
+        }
+        w.layoutIfNeeded(); return
+    }
+    say("nothing says \(text)")
+}
+// Where the filled shapes under the text are, and in what color.
+@MainActor func shapes(_ v: UIView, _ depth: Int = 0) {
+    if let c = v.backgroundColor, c.cgColor.alpha > 0, v.bounds.width > 40, !v.isHidden { say("   shape \(type(of: v)) \(v.convert(v.bounds, to: nil)) corner \(v.layer.cornerRadius) \(c.resolvedColor(with: v.traitCollection))") }
+    for s in v.subviews { shapes(s, depth + 1) }
+}
+@MainActor func shot(_ name: String) async {
+    say("SHOT \(name)")
+    for _ in 0..<100 {
+        if FileManager.default.fileExists(atPath: documents.appendingPathComponent("done-\(name)").path) { return }
+        await pause(100)
+    }
+    say("no picture of \(name)")
+}
+@MainActor func ask(_ name: String) async {
+    try? "shot".data(using: .utf8)!.write(to: documents.appendingPathComponent("shot-\(name)"), options: .atomic); await shot(name)
 }
 
 final class Watcher: UIGestureRecognizer {
@@ -31,7 +64,7 @@ final class Watcher: UIGestureRecognizer {
     let mode = dark ? "dark" : "light"
     window.overrideUserInterfaceStyle = dark ? .dark : .light
     let root = window.rootViewController!, size = window.bounds.size
-    func middle(_ text: String) -> CGPoint? {
+    @MainActor func middle(_ text: String) -> CGPoint? {
         for w in scene.windows.reversed() { if let l = find(w, text) { return l.convert(CGPoint(x: l.bounds.midX, y: l.bounds.midY), to: nil) } }
         return nil
     }
@@ -43,13 +76,17 @@ final class Watcher: UIGestureRecognizer {
     var g = UIButton.Configuration.gray(); g.title = "Gray"; g.buttonSize = .medium; let gray = UIButton(configuration: g); put(gray)
     var f = UIButton.Configuration.filled(); f.title = "Filled"; f.buttonSize = .medium; let filled = UIButton(configuration: f); put(filled)
     await pause(600)
-    for (name, v) in [("switch-off", off as UIView), ("switch-on", on), ("gray", gray), ("filled", filled)] { await press("ios-\(mode)-press-\(name)", v.center, size); await pause(500) }
+    gray.isHighlighted = true; filled.isHighlighted = true; off.isHighlighted = true; on.isHighlighted = true
+    await pause(500); await ask("ios-\(mode)-lit-controls")
+    gray.isHighlighted = false; filled.isHighlighted = false; off.isHighlighted = false; on.isHighlighted = false
+    for (name, v) in [("switch-off", off as UIView), ("switch-on", on)] { await press("ios-\(mode)-press-\(name)", v.center, size); await pause(300) }
     page.removeFromSuperview()
 
     let a = UIAlertController(title: "Mark everything as read?", message: "All 128 unread messages in Inbox are marked as read.", preferredStyle: .alert)
     a.addAction(UIAlertAction(title: "Cancel", style: .cancel)); a.addAction(UIAlertAction(title: "Mark as read", style: .default))
     root.present(a, animated: false); await pause(1000)
-    if let p = middle("Cancel") { await press("ios-\(mode)-press-alert", p, size) } else { say("no Cancel") }
+    light("Cancel", scene); await pause(500); await ask("ios-\(mode)-lit-alert")
+    for w in scene.windows.reversed() where find(w, "Cancel") != nil { shapes(w) }
     await pause(400); if root.presentedViewController != nil { a.dismiss(animated: false) }; await pause(600)
 
     let b = UIButton(type: .system); b.setTitle("Menu", for: .normal); b.frame = CGRect(x: 30, y: 200, width: 100, height: 44)
@@ -60,7 +97,8 @@ final class Watcher: UIGestureRecognizer {
     root.view.addSubview(b); await pause(300)
     for (name, text) in [("menu-first", "Rename"), ("menu-middle", "Edit name and color"), ("menu-last", "Delete label")] {
         b.performPrimaryAction(); await pause(1200)
-        if let p = middle(text) { await press("ios-\(mode)-press-\(name)", p, size) } else { say("no \(text)") }
+        light(text, scene); await pause(500); await ask("ios-\(mode)-lit-\(name)")
+        if name == "menu-middle" { for w in scene.windows.reversed() where find(w, text) != nil { shapes(w) } }
         await pause(400); b.contextMenuInteraction?.dismissMenu(); await pause(700)
     }
     b.removeFromSuperview()

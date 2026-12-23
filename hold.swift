@@ -3,7 +3,9 @@ import CoreGraphics
 import Foundation
 let a = CommandLine.arguments
 let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-let found = all.filter { $0[kCGWindowOwnerName as String] as? String == "Simulator" && ($0[kCGWindowLayer as String] as? Int) == 0 }
+if a[1] == "list" { for w in all { print(w[kCGWindowOwnerName as String] ?? "", w[kCGWindowName as String] ?? "", w[kCGWindowLayer as String] ?? "", w[kCGWindowBounds as String] ?? "") }; exit(0) }
+let names = ["simulator", "device"]
+let found = all.filter { w in names.contains { (w[kCGWindowOwnerName as String] as? String ?? "").lowercased().contains($0) } && (w[kCGWindowLayer as String] as? Int) == 0 }
     .map { CGRect(dictionaryRepresentation: $0[kCGWindowBounds as String] as! CFDictionary)! }.max { $0.width * $0.height < $1.width * $1.height }
 guard let r = found else { print("no Simulator window"); exit(1) }
 let x = Double(a[2])!, y = Double(a[3])!, w = Double(a[4])!, h = Double(a[5])!

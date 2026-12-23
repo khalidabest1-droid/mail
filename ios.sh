@@ -16,13 +16,22 @@ device=$(xcrun simctl create probe "$type" "$runtime") || exit 1
 time xcrun simctl bootstatus "$device" -b | tail -1
 xcrun simctl install "$device" "$app" || exit 1
 defaults write com.apple.iphonesimulator ShowChrome -bool false
-open -a Simulator --args -CurrentDeviceUDID "$device"
-for _ in $(seq 60); do ./hold up 1 1 393 852 | grep -q window && break; sleep 1; done
-osascript -e 'tell application "Simulator" to activate'; sleep 3
+ls "$(xcode-select -p)/Applications" "$(dirname "$(xcode-select -p)")/Applications" 2>&1
+mdfind "kMDItemContentType == 'com.apple.application-bundle'" 2>/dev/null | grep -iE 'simul|device' | head
+for name in Simulator "Device Hub" DeviceHub "Simulator Hub"; do open -a "$name" --args -CurrentDeviceUDID "$device" 2>/dev/null && echo "opened $name" && break; done
+open -b com.apple.iphonesimulator 2>&1 | head -2
+for _ in $(seq 20); do ./hold up 1 1 393 852 | grep -q "^up" && break; sleep 1; done
+./hold list 1 1 1 1
 screencapture -x out/screen-start.png
 xcrun simctl launch --console "$device" test.window.ios > out/ios.txt 2>&1 & pid=$!
 data=$(xcrun simctl get_app_container "$device" test.window.ios data)/Documents
 for _ in $(seq 1200); do
+  for file in "$data"/shot-*; do
+    name=${file##*/shot-}
+    if [ ! -e "$file" ] || [ -e "$data/done-$name" ]; then continue; fi
+    xcrun simctl io "$device" screenshot "out/$name.png" >/dev/null 2>&1
+    touch "$data/done-$name"
+  done
   for file in "$data"/press-*; do
     name=${file##*/press-}
     if [ ! -e "$file" ] || [ -e "$data/done-$name" ]; then continue; fi
@@ -38,4 +47,4 @@ for _ in $(seq 1200); do
   kill -0 $pid 2>/dev/null || break
   sleep 0.1
 done
-cat out/ios.txt | head -200
+cat out/ios.txt | head -400
