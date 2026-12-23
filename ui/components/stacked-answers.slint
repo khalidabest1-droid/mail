@@ -1,0 +1,64 @@
+import { Button } from "button.slint";
+
+// The buttons a form ends with, one under another, for a look that stacks them
+// where their labels don't fit side by side (FormAnswers and ThreeAnswers in
+// ui/looks). The one that confirms is on top and the one that leaves last, and
+// a label that is still too long wraps. Tab reaches each of them in that order.
+export component StackedAnswers inherits VerticalLayout {
+    // One without a label is left out.
+    in property <string> confirm-label;
+    in property <string> other-label;
+    in property <string> cancel-label;
+    in property <bool> can-confirm: true;
+    in property <bool> can-other: true;
+    in property <bool> can-cancel: true;
+    // The third one destroys something.
+    in property <bool> other-destroys;
+    // The look draws them as a question's answers, each as wide as its label
+    // at the end of the row, or as buttons that fill it.
+    in property <bool> as-answers;
+    // How tall each is, or taller with this much room around several lines.
+    in property <length> button-height;
+    in property <length> label-room: 8px;
+    // 0 leaves, 1 is the third one and 2 confirms.
+    callback answered(answer: int, by-pointer: bool);
+
+    if root.confirm-label != "" : HorizontalLayout {
+        alignment: root.as-answers ? end : stretch;
+        Button {
+            dialog-answer: root.as-answers;
+            height: max(root.button-height, self.label-height + root.label-room);
+            wrap-label: true;
+            label-overflow: elide;
+            text: root.confirm-label;
+            primary: true;
+            enabled: root.can-confirm;
+            clicked => { root.answered(2, !self.focus-visible); }
+        }
+    }
+    if root.other-label != "" : HorizontalLayout {
+        alignment: root.as-answers ? end : stretch;
+        Button {
+            dialog-answer: root.as-answers;
+            height: max(root.button-height, self.label-height + root.label-room);
+            wrap-label: true;
+            label-overflow: elide;
+            text: root.other-label;
+            destructive: root.other-destroys;
+            enabled: root.can-other;
+            clicked => { root.answered(1, !self.focus-visible); }
+        }
+    }
+    if root.cancel-label != "" : HorizontalLayout {
+        alignment: root.as-answers ? end : stretch;
+        Button {
+            dialog-answer: root.as-answers;
+            height: max(root.button-height, self.label-height + root.label-room);
+            wrap-label: true;
+            label-overflow: elide;
+            text: root.cancel-label;
+            enabled: root.can-cancel;
+            clicked => { root.answered(0, !self.focus-visible); }
+        }
+    }
+}

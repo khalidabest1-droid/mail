@@ -1,0 +1,35 @@
+import { TypeScale } from "../../typography.slint";
+
+// What a question says in the Apple-style look (docs/design-system.md, Looks):
+// an alert's title and its text under it, both centered. The question
+// (components/confirmation-dialog.slint) owns the card and the answers.
+export component QuestionWords inherits Rectangle {
+    in property <string> title;
+    // Who or what it is about, in a line of its own.
+    in property <string> subject;
+    in property <string> description;
+    in property <string> detail;
+    // The detail says what went wrong. An alert's texts are all in one color.
+    in property <bool> detail-is-error;
+    in property <image> icon;
+    // The icon's color, by what the answer does.
+    in property <color> tone;
+    in property <color> title-color;
+    in property <color> body-color;
+    in property <color> muted-color;
+    // How wide the answers are in a row, which can be more than the words.
+    in property <length> answers-width;
+    // The card is narrower than a phone's usual one.
+    in property <bool> narrow;
+    // How wide the card wants to be, and from which width on its answers fit
+    // beside each other.
+    out property <length> card-width: 266px;
+
+    words := VerticalLayout {
+        spacing: 6px;
+        Text { text: root.title; color: root.title-color; font-size: TypeScale.body; font-weight: 700; horizontal-alignment: center; wrap: word-wrap; }
+        if root.subject != "" : Text { text: root.subject; color: root.title-color; font-size: TypeScale.caption; font-weight: 600; horizontal-alignment: center; wrap: char-wrap; }
+        Text { text: root.description; color: root.title-color; font-size: TypeScale.caption; horizontal-alignment: center; wrap: word-wrap; }
+        if root.detail != "" : Text { text: root.detail; color: root.title-color; font-size: TypeScale.caption; horizontal-alignment: center; wrap: word-wrap; }
+    }
+}
